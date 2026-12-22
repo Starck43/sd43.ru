@@ -303,6 +303,7 @@ JAZZMIN_UI_TWEAKS = {
 	"sidebar_nav_flat_style": False,
 	"theme": "lux",
 	"dark_mode_theme": True,
+	"default_theme_mode": 'auto',
 	"button_classes": {
 		"primary": "btn-primary",
 		"secondary": "btn-outline-secondary",
