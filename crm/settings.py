@@ -188,7 +188,8 @@ SOCIALACCOUNT_FORMS = {
 }
 
 # Email configuration
-email_config = env.email('EMAIL_URL', default='')
+email_url = env('EMAIL_URL', default='')
+email_config = env.email_url_config(email_url) if email_url else {}
 if email_config:
 	globals().update(email_config)
 
