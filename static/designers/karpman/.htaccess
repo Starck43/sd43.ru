@@ -1,0 +1,6 @@
+RewriteEngine on
+
+RewriteCond %{REQUEST_URI} ^/$ [NC,OR]
+RewriteCond %{REQUEST_URI} ^/portfolio [NC]
+RewriteCond %{HTTP_HOST} ^(?>www\.|)?(.+)\.sd43\.ru$ [NC]
+RewriteRule ^(.*)$ https://sd43.ru/designers/%1/$1 [L,QSA]

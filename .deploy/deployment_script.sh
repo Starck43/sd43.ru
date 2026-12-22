@@ -235,9 +235,6 @@ setup_django() {
         "$PYTHON" "$PROJECT_DIR/manage.py" migrate auth --noinput
         "$PYTHON" "$PROJECT_DIR/manage.py" migrate --noinput
 
-        print_step "Collecting static files..."
-        "$PYTHON" "$PROJECT_DIR/manage.py" collectstatic --noinput
-
         # Создание суперпользователя
         if [ -n "$DJANGO_ADMIN_SUPERUSER" ] && [ -n "$DJANGO_ADMIN_EMAIL" ] && [ -n "$DJANGO_ADMIN_PASSWORD" ]; then
             print_step "Setting up superuser..."

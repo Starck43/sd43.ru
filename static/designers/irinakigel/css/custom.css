@@ -1,0 +1,169 @@
+@font-face {
+	font-family: Kreadon;
+	font-display: swap;
+	font-style: normal;
+	font-weight: 300;
+	src: url(../fonts/base-font-light.woff2), format('woff2');
+}
+
+@font-face {
+	font-family: Kreadon;
+	font-display: swap;
+	font-style: normal;
+	font-weight: 700;
+	src: url(../fonts/base-font-bold.woff2), format('woff2');
+}
+
+:root {
+	--gap: 0.85rem;
+	--bs-body-font-family: "Kreadon", arial;
+	--bs-header-font-family: "Kreadon", arial;
+	--body-bg: white;
+	--body-color: #322d36;
+	--main-color: #714c91;
+	--title-color: #222;
+	--bs-primary: #714c91;
+	--bs-white: white;
+	--btn-color: #714c91;
+	--link-color: #714c91;
+	--link-hover-color: #875bac;
+	--nav-link-color: #5c5557;
+	--light-color: var(--main-color);
+	--dark-color: white;
+	--border-thickness: 1px;
+	--border-color: #714c91;
+	--border-dark-color: #333;
+	--border-light-color: #222;
+	--highlight-border-color: #714c91;
+	--menu-bg: #714c91;
+
+	--section-portfolio-bg: #ededed;
+	--section-portfolio-color: var(--main-color);
+	--section-partners-bg: white;
+	--section-partners-color: var(--main-color);
+	--section-achievements-bg: white;
+	--section-achievements-color: var(--main-color);
+	--section-customers-bg: white;
+	--section-customers-color: var(--main-color);
+	--section-contacts-bg: #f0f0f0;
+	--section-contacts-color: inherit;
+	--separator-w: 0;
+}
+
+h2 {
+	font-size: calc(2em + .6vw);
+	text-transform: math-auto;
+}
+
+h3 {
+	color: var(--body-color);
+}
+
+h4 {
+	font-size: calc(1em + .15vw);
+}
+
+.marker {
+	color: transparent;
+	text-shadow: 0 0 0 var(--main-color);
+}
+
+.project .container {
+	max-width: 800px;
+}
+
+.designer-page .portfolio-block .controls-block {
+    width: 5rem;
+    height: 2.5rem;
+    padding: 0.5rem;
+}
+
+.slider-container figcaption {
+	background-color: transparent;
+}
+
+@media (max-width: 575.98px) {
+	#header .brand-block .brand-title {
+		display: block;
+		margin-top: 5px;
+		font-size: 6vw;
+	}
+}
+
+@media (min-width: 992px) {
+	.flex-content {
+		margin-left: 0;
+		margin-right: 0;
+	}
+}
+
+.victories-list a {
+	font-weight: 300;
+}
+
+.designer-page .navigation .nav-link {
+	font-size: 0.7rem;
+	text-transform: uppercase;
+}
+
+.designer-page .achievements-block ul li {
+	list-style-type: none;
+}
+
+.designer-page .portfolio-block header p {
+	color: var(--body-color);
+}
+
+.designer-page .exh-victories-content {
+	margin: auto;
+	text-align: center;
+}
+
+.designer-page .exh-victories-content ul {
+	padding: 0;
+}
+
+.designer-page .exh-victories-content ul li {
+	margin: 0;
+}
+
+.designer-page .partners-block .partners-container .partner-logo:not(:hover) {
+	border: 0;
+}
+
+.designer-page .portfolio-container a {
+	overflow: visible;
+}
+
+.designer-page .portfolio-block .slider-container a.gallery-photo {
+	height: max-content;
+}
+
+.designer-page .portfolio-block .slider-container a.gallery-photo img {
+	position: relative;
+	aspect-ratio: 16 / 9;
+}
+
+.designer-page .portfolio-block .slider-container figcaption {
+	position: relative;
+	height: auto;
+	padding: max(.5rem, 3%) 0;
+}
+
+.designer-page .portfolio-block .slider-container figure {
+	display: block;
+}
+
+.designer-page .portfolio-block .slider-container figure::before {
+	padding-top: 0;
+}
+
+.designer-page .portfolio-block .slider-container .peppermint-dots {
+	mix-blend-mode: difference;
+}
+
+::selection {
+	color: var(--bs-white);
+}
+
+

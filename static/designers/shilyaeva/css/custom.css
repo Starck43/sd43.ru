@@ -1,0 +1,102 @@
+:root {
+	--main-color: #4f6fab;
+	--menu-bg: #4f6fab;
+	--title-color: #222427;
+	--border-color: #ffffff;
+	--highlight-border-color: #4f6fab;
+	--link-color: #2f4367;
+	--nav-link-color: #2f4367;
+	--link-hover-color: #4f6fab;
+	--section-portfolio-bg: #6d7d9b;
+	--section-customers-bg: #fff;
+	--section-partners-bg: #fff;
+	--section-achievements-bg: #f6f5f5;
+	--section-contacts-bg: #6d7d9b;
+
+	#designerContacts {
+		--main-color: #fff;
+		--link-hover-color: #fff;
+	}
+}
+
+@media (max-width: 400px) {
+	.designer-page .about-block .about-logo {
+		margin: calc(-4vh - 1rem) calc(var(--gap) * -1) -4vh;
+	}
+}
+
+@media (max-width: 575.98px) {
+	#header .brand-block {
+		justify-content: center !important;
+	}
+
+	.designer-page.portfolio .brand-block, .designer-page.project .brand-block {
+		padding-left: calc(var(--gap) * 2 + 22px) !important;
+	}
+
+	.designer-page.portfolio section {
+		padding: 0;
+	}
+
+	.designer-page .partners-block .partners-container .partner-logo {
+		max-width: 140px;
+	}
+}
+
+@media (min-width: 576px) {
+	#header .brand-block.with-title .brand-logo {
+		max-width: 130px;
+	}
+}
+
+.designer-page .portfolio-block header {
+	padding: 0;
+}
+
+.designer-page .portfolio-block .slider-container img {
+	position: relative;
+	aspect-ratio: 16 / 11;
+}
+
+.designer-page .portfolio-block .slider-container figcaption {
+	position: relative;
+	top: 0;
+	height: unset;
+	background-color: rgba(255, 255, 255, 0.6);
+}
+
+.designer-page .portfolio-block .slider-container figure::before {
+	padding-top: 0;
+}
+
+.designer-page .portfolio-block .slider-container a.gallery-photo {
+	box-shadow: 0 0 2rem 0.1rem rgba(0, 0, 0, 0.2);
+}
+
+.designer-page .partners-block .partners-container .partner-logo {
+	max-width: 150px;
+	background-color: var(--border-color);
+	box-shadow: 0 0 1rem -0.1rem rgba(0, 0, 0, 0.1);
+}
+
+.contacts-block .contacts-content > div:first-child, .contacts-block .contacts-content > div:last-child {
+	max-width: 300px;
+}
+
+#projectBlock .container {
+	padding: 0;
+}
+
+
+#projectBlock .container > * {
+	text-align: left;
+}
+
+#projectBlock .container .project-description {
+	margin-left: 0;
+}
+
+.designer-page .portfolio-block .slider-container .portfolio-slides {
+	transition-duration: 1s !important;
+}
+
