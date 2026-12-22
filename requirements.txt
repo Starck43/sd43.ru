@@ -12,16 +12,16 @@ django-smart-selects==1.7.2
 django-static-jquery-ui==1.13.3.2
 django-uuslug==2.0.0
 django-watson==1.6.3
-python-dotenv==1.2.3
+python-dotenv==1.2.4
 django-environ==0.14.0
-PyJWT==2.14.0
+PyJWT==2.15.1
 cryptography==50.0.1
 Pillow==13.0.0
 redis==8.1.0
 sorl-thumbnail==13.5.0
 openpyxl==3.1.5
 Wand==0.7.2
-zipp==4.1.0
+zipp==4.1.2
 requests==2.34.2
 # Production WSGI server (not installed in local dev venv)
 gunicorn
