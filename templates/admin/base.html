@@ -3,8 +3,8 @@
 
 {% block extrahead %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'admin/css/admin-style.min.css' %}" type="text/css"/>
-    <script src="{% static 'admin/js/ckeditor-file-upload.min.js' %}" defer></script>
+    <link rel="stylesheet" href="{% md5url 'admin/css/admin-style.min.css' %}" type="text/css"/>
+    <script src="{% md5url 'admin/js/ckeditor-file-upload.min.js' %}" defer></script>
 {% endblock %}
 
 {% block footer %}

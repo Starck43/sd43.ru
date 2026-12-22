@@ -514,6 +514,29 @@ footer {
 	-webkit-overflow-scrolling: touch;
 }
 
+.datetimeshortcuts {
+	button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0;
+		margin: 0;
+		border: none;
+		background: transparent;
+		color: var(--bs-link-color);
+		line-height: 1;
+		vertical-align: middle;
+		cursor: pointer;
+
+		&:hover,
+		&:focus {
+			color: var(--bs-link-hover-color);
+			background: transparent;
+			outline: none;
+		}
+	}
+}
+
 @media (max-width: 992px) {
 	.table td, .table th {
 		padding: 0.7rem 0.65rem;
