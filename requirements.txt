@@ -25,4 +25,4 @@ zipp==4.1.0
 requests==2.34.2
 # Production WSGI server (not installed in local dev venv)
 gunicorn
-psycopg[binary]==3.3.5
+psycopg[binary]==3.3.10
