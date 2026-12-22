@@ -199,6 +199,13 @@ setup_system_services() {
 setup_python_environment() {
     print_header "PYTHON ENVIRONMENT"
 
+    local req_file="$PROJECT_DIR/requirements.txt"
+    local req_hash_file="$VENV_DIR/.requirements.sha256"
+    local req_hash=""
+    if [ -f "$req_file" ]; then
+        req_hash="$(sha256sum "$req_file" | awk '{print $1}')"
+    fi
+
     if [ ! -d "$VENV_DIR" ]; then
         print_step "Creating virtual environment (Python $PYTHON_VERSION)..."
         python"$PYTHON_VERSION" -m venv "$VENV_DIR"
@@ -207,16 +214,25 @@ setup_python_environment() {
         "$PIP" install --upgrade pip
 
         print_step "Installing dependencies..."
-        "$PIP" install -r "$PROJECT_DIR/requirements.txt"
+        "$PIP" install -r "$req_file"
+        [ -n "$req_hash" ] && echo "$req_hash" > "$req_hash_file"
 
         print_success "Virtual environment created"
         return 0  # Первый запуск
 
     else
-        print_step "Updating dependencies..."
-        "$PIP" install pip --upgrade
-        "$PIP" install -r "$PROJECT_DIR/requirements.txt"
-        print_success "Packages updated"
+        local installed_hash=""
+        [ -f "$req_hash_file" ] && installed_hash="$(cat "$req_hash_file")"
+
+        if [ -z "$req_hash" ] || [ "$req_hash" != "$installed_hash" ]; then
+            print_step "requirements.txt changed, updating dependencies..."
+            "$PIP" install --upgrade pip
+            "$PIP" install -r "$req_file"
+            [ -n "$req_hash" ] && echo "$req_hash" > "$req_hash_file"
+            print_success "Packages updated"
+        else
+            print_success "requirements.txt unchanged, skipping pip install"
+        fi
         return 1  # Обновление
     fi
 }

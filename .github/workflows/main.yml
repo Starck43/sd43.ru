@@ -9,11 +9,55 @@ on:
 
 env:
   NODE_VERSION: '22'
+  PYTHON_VERSION: '3.12'
   PROJECT_NAME: 'sd43'
   DOMAIN_NAME: 'sd43.ru'
 
 jobs:
+  check:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build assets
+        run: |
+          npm run build
+          test -d static/js && test -d static/css
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Django system checks
+        env:
+          SECRET_KEY: ci-check-secret-key
+          DEBUG: 'off'
+          ALLOWED_HOSTS: localhost,127.0.0.1
+          REDIS_URL: locmemcache://
+          INVISIBLE_CAPTCHA: 'false'
+        run: python manage.py check
+
   build-and-deploy:
+    needs: check
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-22.04
 
     steps:
@@ -52,7 +96,7 @@ jobs:
           if [ -f "package.json" ]; then
             echo "📦 Building assets..."
             npm run build
-          
+
             # Проверяем что сборка прошла успешно
             if [ -d "static/js" ] || [ -d "static/css" ]; then
               echo "✅ Assets built successfully"
@@ -107,7 +151,7 @@ jobs:
           *.md
           *.jpg
           EOF
-          
+
           # Добавляем миграции для исключения, если есть
           find . -path "*/migrations/*.py" -not -name "__init__.py" 2>/dev/null | head -5 >> .deploy/rsync_exclude.txt || true
           find . -path "*/migrations/*.pyc" 2>/dev/null | head -5 >> .deploy/rsync_exclude.txt || true
@@ -133,7 +177,7 @@ jobs:
           REMOTE_USER="${{ vars.SSH_USER }}"
           REMOTE_HOST="${{ vars.SSH_HOST }}"
           REMOTE_DIR="/home/starck/domains/${{ env.DOMAIN_NAME }}"
-          
+
           # Проверяем наличие секрета
           if [ -n "${{ secrets.PROD_ENV_FILE }}" ]; then
             echo "✅ PROD_ENV_FILE secret found, deploying .env..."
@@ -148,9 +192,9 @@ jobs:
           REMOTE_USER="${{ vars.SSH_USER }}"
           REMOTE_HOST="${{ vars.SSH_HOST }}"
           REMOTE_DIR="/home/starck/domains/${{ env.DOMAIN_NAME }}"
-          
+
           echo "📤 Syncing files to server..."
-          
+
           # Основная синхронизация
           rsync -avz \
             --delete \
@@ -159,7 +203,7 @@ jobs:
             --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r \
             ./ \
             "$REMOTE_USER@$REMOTE_HOST:$REMOTE_DIR/"
-          
+
           echo "✅ Files synced successfully"
 
       - name: Run deployment script
@@ -167,16 +211,16 @@ jobs:
           REMOTE_USER="${{ vars.SSH_USER }}"
           REMOTE_HOST="${{ vars.SSH_HOST }}"
           REMOTE_DIR="/home/starck/domains/${{ env.DOMAIN_NAME }}"
-          
+
           echo "🔄 Running deployment script..."
-          
+
           ssh "$REMOTE_USER@$REMOTE_HOST" "
             set -e
             cd '$REMOTE_DIR'
-          
+
             # Делаем скрипт исполняемым
             chmod +x .deploy/deployment_script.sh 2>/dev/null || true
-          
+
             # Выполняем деплой
             bash .deploy/deployment_script.sh \
               '${{ env.PROJECT_NAME }}' \
@@ -185,21 +229,21 @@ jobs:
               '${{ vars.DJANGO_ADMIN_SUPERUSER }}' \
               '${{ secrets.DJANGO_ADMIN_PASSWORD }}'
           "
-          
+
           echo "✅ Deployment script executed"
 
       - name: Verify deployment
         run: |
           REMOTE_USER="${{ vars.SSH_USER }}"
           REMOTE_HOST="${{ vars.SSH_HOST }}"
-          
+
           echo "🔍 Verifying deployment..."
-          
+
           ssh "$REMOTE_USER@$REMOTE_HOST" "
             # Проверяем что сервис работает
             if systemctl is-active --quiet sd43.service; then
               echo '✅ Service sd43.service is running'
-          
+
               # Быстрая проверка статуса
               systemctl status sd43.service --no-pager | head -10
             else
@@ -207,7 +251,7 @@ jobs:
               systemctl status sd43.service --no-pager
               exit 1
             fi
-          
+
             # Проверяем сокет
             if [ -S '/run/gunicorn/sd43.sock' ]; then
               echo '✅ Socket /run/gunicorn/sd43.sock exists'
@@ -215,11 +259,11 @@ jobs:
             else
               echo '⚠️  Socket not found, checking service...'
             fi
-          
+
             # Проверяем nginx конфиг
             if sudo nginx -t 2>/dev/null; then
               echo '✅ Nginx configuration is valid'
             fi
           "
-          
+
           echo "🎉 Deployment completed successfully!"

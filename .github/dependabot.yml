@@ -1,0 +1,48 @@
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    target-branch: "master"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Europe/Moscow"
+    open-pull-requests-limit: 10
+    groups:
+      pip-safe-updates:
+        update-types:
+          - "patch"
+          - "minor"
+        patterns:
+          - "requests"
+          - "urllib3"
+          - "certifi"
+          - "idna"
+          - "charset-normalizer"
+          - "openpyxl"
+          - "python-dotenv"
+          - "django-environ"
+          - "python-slugify"
+          - "redis"
+          - "PyJWT"
+          - "cryptography"
+          - "sqlparse"
+          - "zipp"
+          - "typing_extensions"
+          - "packaging"
+
+  - package-ecosystem: "npm"
+    directory: "/"
+    target-branch: "master"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Europe/Moscow"
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        update-types:
+          - "patch"
+          - "minor"
