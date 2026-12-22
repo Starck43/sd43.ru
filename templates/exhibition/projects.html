@@ -70,14 +70,7 @@
 
         {% endfor %}
 
-        <a id="preloader" class="ratio centered fade {% if next_page %}show{% endif %}"
-           href="{{ action_url }}">
-            <div class="dot"></div>
-            <div class="dot"></div>
-            <div class="dot"></div>
-            <div class="dot"></div>
-            <div class="dot"></div>
-        </a>
+        {% include "includes/preloader.html" with href=action_url extra_class="ratio centered fade" %}
 
     </div>
 

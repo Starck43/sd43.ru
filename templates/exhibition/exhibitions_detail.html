@@ -92,11 +92,8 @@
         {{ object.title }}
 
         {% if user.is_staff %}
-            <a class="admin-edit-link" href="{% url model_name|admin_change_url object.id %}">
-                <svg>
-                    <use xlink:href="#edit-icon"></use>
-                </svg>
-            </a>
+            {% url model_name|admin_change_url object.id as edit_url %}
+            {% include "includes/admin_edit_link.html" %}
         {% endif %}
     </h1>
 {% endblock site_title %}
@@ -116,9 +113,7 @@
         </div>
 
         {% if general_banner %}
-            {% with general_banner as banner %}
-                <div class="ads-block">{% include "ads/banner_horizontal.html" %}</div>
-            {% endwith %}
+            <div class="ads-block">{% include "includes/general_banner.html" %}</div>
         {% endif %}
 
         <div id="nominations" class="nominations-block">
@@ -326,77 +321,8 @@
 
 {% block extra_container %}
 
-    <div id="gallery" class="swiper modal fade" data-swiper-type="gallery">
-
-        {% cache cache_timeout exhibition_overlay exh_year %}
-
-            {% if object.gallery.count %}
-                <div class="slides-block swiper-wrapper">
-                    {% for img in object.gallery.all %}
-                        <figure class="swiper-slide">
-                            <div class="swiper-zoom-container">
-                                {% thumbnail img.file "576" as sm %}
-                                    {% thumbnail img.file "992" as md %}
-                                        {% thumbnail img.file "1200" as xl %}
-                                            <img class="slide-img lazyload"
-                                                 data-src="{{ img.file.url }}"
-                                                 data-srcset="{{ sm.url }} {{ sm.x }}w, {{ md.url }} {{ md.x }}w, {{ xl.url }} {{ xl.x }}w, {{ img.file.url }} {{ img.file.width }}w"
-                                                 data-sizes="auto"
-                                                 data-expand="-50"
-                                                 loading="lazy"
-                                                 style="max-width: {{ img.file.width }}px"
-                                                 alt="{% if img.title %}{{ img.title }}{% endif %}"
-                                            >
-                                        {% empty %}
-                                            <img src="{% get_media_prefix %}{{ default_placeholder }}" alt="">
-                                        {% endthumbnail %}
-                                    {% endthumbnail %}
-                                {% endthumbnail %}
-
-                                <div class="swiper-lazy-preloader swiper-lazy-preloader-white"></div>
-                            </div>
-
-                            {% if img.title or img.description %}
-                                <figcaption class="centered">
-                                    {% if img.title %}
-                                        <h3 class="slide-title">{{ img.title }}</h3>
-                                    {% endif %}
-                                    {% if img.description %}
-                                        <p class="slide-description">{{ img.description }}</p>
-                                    {% endif %}
-                                </figcaption>
-                            {% endif %}
-
-                        </figure>
-                    {% endfor %}
-                </div>
-
-                <div class="swiper-pagination"></div>
-
-                <a class="controls-block no-select" href="#">
-                    {% if object.gallery.count > 1 %}
-                        <button class="btn-nav arrow-left">
-                            <svg class="arrow-icon icon">
-                                <use xlink:href="#arrow-icon"></use>
-                            </svg>
-                        </button>
-                        <button class="btn-nav arrow-right">
-                            <svg class="arrow-icon icon">
-                                <use xlink:href="#arrow-icon"></use>
-                            </svg>
-                        </button>
-                    {% endif %}
-
-                    <button class="btn-close btn-md" data-dismiss="modal">
-                        <svg class="close-icon icon">
-                            <use xlink:href="#close-icon"></use>
-                        </svg>
-                    </button>
-                </a>
-            {% endif %}
-
-        {% endcache %}
-
-    </div>
+    {% cache cache_timeout exhibition_overlay exh_year %}
+        {% include "exhibition/gallery.html" with images=object.gallery.all image_expand="-50" %}
+    {% endcache %}
 
 {% endblock extra_container %}

@@ -2,69 +2,70 @@
 {% load thumbnail %}
 
 <div id="gallery" class="swiper modal fade" data-swiper-type="gallery">
+    {% if images %}
+        <div class="slides-block swiper-wrapper">
+            {% for img in images %}
+                <figure class="swiper-slide">
 
-    <div class="slides-block swiper-wrapper">
-        {% for img in portfolio.images.all %}
-            <figure class="swiper-slide">
+                    {% thumbnail img.file "576" as sm %}
+                        {% thumbnail img.file "992" as md %}
+                            {% thumbnail img.file "1200" as xl %}
+                                <div class="swiper-zoom-container">
+                                    <img class="slide-img lazyload"
+                                         src="{{ sm.url }}"
+                                         data-src="{{ img.file.url }}"
+                                         data-srcset="{{ sm.url }} {{ sm.x }}w, {{ md.url }} {{ md.x }}w, {{ xl.url }} {{ xl.x }}w, {{ img.file.url }} {{ img.file.width }}w"
+                                         data-sizes="auto"
+                                         data-expand="{{ image_expand|default:'50' }}"
+                                         loading="lazy"
+                                         style="max-width: {{ img.file.width }}px"
+                                         alt="{% if img.title %}{{ img.title }}{% endif %}"
+                                    >
+                                </div>
 
-                {% thumbnail img.file "576" as sm %}
-                    {% thumbnail img.file "992" as md %}
-                        {% thumbnail img.file "1200" as xl %}
-                            <div class="swiper-zoom-container">
-                                <img class="slide-img lazyload"
-                                     src="{{ sm.url }}"
-                                     data-src="{{ img.file.url }}"
-                                     data-srcset="{{ sm.url }} {{ sm.x }}w, {{ md.url }} {{ md.x }}w, {{ xl.url }} {{ xl.x }}w, {{ img.file.url }} {{ img.file.width }}w"
-                                     data-sizes="auto"
-                                     data-expand="50"
-                                     loading="lazy"
-                                     style="max-width: {{ img.file.width }}px"
-                                     alt="{% if img.title %}{{ img.title }}{% endif %}"
-                                >
-                            </div>
-
-                        {% empty %}
-                            <img src="{% get_media_prefix %}{{ default_placeholder }}" alt="">
+                            {% empty %}
+                                <img src="{% get_media_prefix %}{{ default_placeholder }}" alt="">
+                            {% endthumbnail %}
                         {% endthumbnail %}
                     {% endthumbnail %}
-                {% endthumbnail %}
 
-                <div class="swiper-lazy-preloader swiper-lazy-preloader-white"></div>
+                    <div class="swiper-lazy-preloader swiper-lazy-preloader-white"></div>
 
-                {% if img.title or img.description %}
-                    <figcaption class="centered">
-                        {% if img.title %}
-                            <h3 class="slide-title">{{ img.title }}</h3>
-                        {% endif %}
-                        {% if img.description %}
-                            <p class="slide-description">{{ img.description }}</p>
-                        {% endif %}
-                    </figcaption>
-                {% endif %}
-            </figure>
-        {% endfor %}
-    </div>
+                    {% if img.title or img.description %}
+                        <figcaption class="centered">
+                            {% if img.title %}
+                                <h3 class="slide-title">{{ img.title }}</h3>
+                            {% endif %}
+                            {% if img.description %}
+                                <p class="slide-description">{{ img.description }}</p>
+                            {% endif %}
+                        </figcaption>
+                    {% endif %}
+                </figure>
+            {% endfor %}
+        </div>
 
-    <div class="swiper-pagination"></div>
+        <div class="swiper-pagination"></div>
 
-    <a class="controls-block no-select" href="#">
-        {% if portfolio.images.count > 1 %}
-            <button class="btn-nav arrow-left">
-                <svg class="arrow-icon icon">
-                    <use xlink:href="#arrow-icon"></use>
+        <div class="controls-block no-select">
+            {% if images|length > 1 %}
+                <button class="btn-nav arrow-left" type="button" aria-label="Предыдущее изображение">
+                    <svg class="arrow-icon icon">
+                        <use xlink:href="#arrow-icon"></use>
+                    </svg>
+                </button>
+                <button class="btn-nav arrow-right" type="button" aria-label="Следующее изображение">
+                    <svg class="arrow-icon icon">
+                        <use xlink:href="#arrow-icon"></use>
+                    </svg>
+                </button>
+            {% endif %}
+
+            <button class="btn-close btn-md" type="button" data-dismiss="modal" aria-label="Закрыть">
+                <svg class="close-icon icon">
+                    <use xlink:href="#close-icon"></use>
                 </svg>
             </button>
-            <button class="btn-nav arrow-right">
-                <svg class="arrow-icon icon">
-                    <use xlink:href="#arrow-icon"></use>
-                </svg>
-            </button>
-        {% endif %}
-
-        <button class="btn-close btn-md" data-dismiss="modal">
-            <svg class="close-icon icon">
-                <use xlink:href="#close-icon"></use>
-            </svg>
-        </button>
-    </a>
+        </div>
+    {% endif %}
 </div>

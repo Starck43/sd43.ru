@@ -216,11 +216,8 @@
             {% endif %}
 
             {% if user.is_staff %}
-                <a class="admin-edit-link" href="{% url 'designer'|admin_change_url:"designers" object.id %}">
-                    <svg>
-                        <use xlink:href="#edit-icon"></use>
-                    </svg>
-                </a>
+                {% url 'designer'|admin_change_url:"designers" object.id as edit_url %}
+                {% include "includes/admin_edit_link.html" %}
             {% endif %}
         </div>
         {% block navigation %}{% endblock navigation %}

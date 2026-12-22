@@ -58,11 +58,7 @@
 
     {% cache cache_timeout articles %}
 
-        {% if general_banner %}
-            {% with general_banner as banner %}
-                {% include "ads/banner_horizontal.html" %}
-            {% endwith %}
-        {% endif %}
+        {% include "includes/general_banner.html" %}
 
         <div id="articleList">
             {% for article in article_list %}
@@ -101,14 +97,8 @@
                 {% endwith %}
             {% endfor %}
 
-            <a id="preloader" class="centered fade {% if next_page %}show{% endif %}"
-               href="{% url 'blog:article-list-url' %}">
-                <div class="dot"></div>
-                <div class="dot"></div>
-                <div class="dot"></div>
-                <div class="dot"></div>
-                <div class="dot"></div>
-            </a>
+            {% url 'blog:article-list-url' as articles_url %}
+            {% include "includes/preloader.html" with href=articles_url %}
         </div>
 
     {% endcache %}

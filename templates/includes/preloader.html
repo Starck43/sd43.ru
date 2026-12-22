@@ -1,0 +1,15 @@
+{% if tag == 'div' %}
+<div id="preloader" class="{{ extra_class|default:'loader centered' }}">
+{% else %}
+<a id="preloader" class="{{ extra_class|default:'centered fade' }}{% if next_page %} show{% endif %}" href="{{ href }}">
+{% endif %}
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+{% if tag == 'div' %}
+</div>
+{% else %}
+</a>
+{% endif %}

@@ -8,11 +8,7 @@
 
 {% block site_title %}
 
-    {% if general_banner %}
-        {% with general_banner as banner %}
-            {% include "ads/banner_horizontal.html" %}
-        {% endwith %}
-    {% endif %}
+    {% include "includes/general_banner.html" %}
     <h1>{{ page_title }}</h1>
 
 {% endblock site_title %}

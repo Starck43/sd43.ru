@@ -7,11 +7,7 @@
 {% block title %}{{ block.super }} {{ separator }} {{ page_title }}{% endblock %}
 
 {% block site_title %}
-    {% if general_banner %}
-        {% with general_banner as banner %}
-            {% include "ads/banner_horizontal.html" %}
-        {% endwith %}
-    {% endif %}
+    {% include "includes/general_banner.html" %}
     <h1>{{ page_title }}</h1>
 {% endblock site_title %}
 
@@ -32,7 +28,6 @@
                                          src="{{ logo_url }}"
                                          loading="lazy"
                                          alt="Номинация {% for item in e.nominations_set.all %}{{ item|join:' / ' }}{% endfor %}"
-                                         style="width: 100%; height: 100%; object-fit: contain;"
                                     >
                                 </div>
                             {% else %}

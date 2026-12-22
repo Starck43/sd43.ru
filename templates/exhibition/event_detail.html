@@ -13,16 +13,11 @@
 
 {% block link %}
     <div class="controls">
-        <a
-                class="back-link"
-                href="{% if request.META.HTTP_REFERER %}{{ request.META.HTTP_REFERER }}{% else %}/{{ model_name }}/{% endif %}"
-                onclick="{% if request.META.HTTP_REFERER %}javascript:history.back(); return false;{% endif %}"
-        >
-            <svg class="icon arrow-icon arrow-left">
-                <use xlink:href="#arrow-icon"></use>
-            </svg>
-            &nbsp;назад
-        </a>
+        {% if request.META.HTTP_REFERER %}
+            {% include "includes/back_link.html" with href=request.META.HTTP_REFERER %}
+        {% else %}
+            {% include "includes/back_link.html" with href="/"|add:model_name|add:"/" %}
+        {% endif %}
     </div>
 {% endblock link %}
 

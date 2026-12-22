@@ -21,7 +21,8 @@
 	</h1>
 
 	{% if user.is_staff and portfolio %}
-		<a class="admin-edit-link" href="{% url 'portfolio'|admin_change_url portfolio.id %}"><svg><use xlink:href="#edit-icon"></use></svg></a>
+		{% url 'portfolio'|admin_change_url portfolio.id as edit_url %}
+		{% include "includes/admin_edit_link.html" %}
 	{% endif %}
 
 	{% if nomination.description %}
@@ -95,7 +96,7 @@
 
 	{% if not is_mobile and portfolio %}
 		{% cache cache_timeout portfolio_slider exh_year nomination.slug %}
-		{% include "exhibition/gallery.html" %}
+		{% include "exhibition/gallery.html" with images=portfolio.images.all %}
 		{% endcache %}
 	{% endif %}
 
