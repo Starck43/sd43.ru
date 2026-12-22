@@ -222,9 +222,10 @@ class CkeditorFileStorage(FileSystemStorage):
 	"""Хранилище медиа-файлов, загружаемых через редактор (CKEditor 5)"""
 
 	def __init__(self):
+		upload_folder = getattr(settings, 'CKEDITOR_5_UPLOAD_FOLDER', settings.FILES_UPLOAD_FOLDER)
 		super().__init__(
-			location=path.join(settings.MEDIA_ROOT, settings.FILES_UPLOAD_FOLDER),
-			base_url=urljoin(settings.MEDIA_URL, settings.FILES_UPLOAD_FOLDER),
+			location=path.join(settings.MEDIA_ROOT, upload_folder),
+			base_url=urljoin(settings.MEDIA_URL, upload_folder),
 		)
 
 

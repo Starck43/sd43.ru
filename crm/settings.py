@@ -339,10 +339,16 @@ CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
 CRISPY_TEMPLATE_PACK = "bootstrap5"
 
 # CKEditor 5 (django-ckeditor-5)
+CKEDITOR_5_UPLOAD_FOLDER = 'uploads/editor/'
 CKEDITOR_5_FILE_STORAGE = 'exhibition.logic.CkeditorFileStorage'
 CKEDITOR_5_ALLOW_ALL_FILE_TYPES = True
-CKEDITOR_5_UPLOAD_FILE_TYPES = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'avi', 'mkv', 'mov', 'webm']
-CKEDITOR_5_MAX_FILE_SIZE = 5
+CKEDITOR_5_UPLOAD_FILE_TYPES = [
+	'jpg', 'jpeg', 'png', 'gif', 'webp',
+	'mp4', 'avi', 'mkv', 'mov', 'webm',
+	'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'rtf', 'odt', 'ods',
+	'zip', 'rar', '7z',
+]
+CKEDITOR_5_MAX_FILE_SIZE = 20  # MB
 CKEDITOR_5_FILE_UPLOAD_PERMISSION = "staff"
 
 customColorPalette = [
@@ -389,7 +395,7 @@ CKEDITOR_5_CONFIGS = {
 			'alignment', 'fontFamily', 'fontColor', 'fontBackgroundColor', 'highlight', '|',
 			'outdent', 'indent', 'bulletedList', 'numberedList', 'todoList', '|',
 			'removeFormat', 'link', 'blockQuote', 'superscript', 'specialCharacters', 'horizontalLine', '|',
-			'insertTable', 'insertImage', 'mediaEmbed', 'fileUpload', '|',
+			'insertTable', 'insertImage', 'mediaEmbed', '|',
 			'code', 'codeBlock', 'htmlEmbed', 'sourceEditing', '|',
 			'findAndReplace', 'undo', 'redo',
 		],
