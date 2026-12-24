@@ -54,13 +54,28 @@ def registration_policy(request):
 def index(request):
 	""" Main page """
 	latest_exhibition = Exhibitions.get_unfinished_exhibition()
+	now_dt = timezone.now()
 
 	organizers = Organizer.objects.all().order_by('sort', 'name')
 
-	stats_years = int(latest_exhibition.exh_year) - 2008 + 1 if latest_exhibition else 18
-	stats_designers = Exhibitors.objects.filter(status=True).count()
-	stats_projects = Portfolio.objects.filter(nominations__isnull=False).distinct().count()
+	stats_years = (
+		int(latest_exhibition.exh_year) - 2008 + 1
+		if latest_exhibition
+		else now_dt.year - 2008 + 1
+	)
+	stats_projects = Portfolio.objects.filter(
+		status=True,
+		exhibition__date_end__lt=now_dt,
+		nominations__isnull=False,
+	).distinct().count()
 	stats_winners = Winners.objects.count()
+	stats_jury = (
+		Exhibitions.objects
+		.filter(jury__isnull=False, jury__status=True)
+		.values('jury')
+		.distinct()
+		.count()
+	)
 
 	articles = Article.objects.all().order_by('-modified_date')[:3]
 
@@ -71,9 +86,9 @@ def index(request):
 		'articles': articles,
 		'stats': {
 			'years': stats_years,
-			'designers': stats_designers,
 			'projects': stats_projects,
 			'winners': stats_winners,
+			'jury': stats_jury,
 		}
 	}
 

@@ -22,24 +22,35 @@
 
         {% if latest_exhibition %}
             <section class="hero-section">
-                <div class="hero-banner">
-                    {% if latest_exhibition.banner %}
-                        {% thumbnail latest_exhibition.banner "1800x800" as banner_img %}
-                            <img src="{{ banner_img.url }}" alt="{{ latest_exhibition.title }}" class="hero-bg">
-                        {% endthumbnail %}
-                    {% else %}
-                        <div class="hero-bg hero-bg--placeholder"></div>
-                    {% endif %}
-                    <div class="hero-overlay"></div>
-                </div>
-                <div class="hero-content">
-                    <div class="container">
-                        <div class="hero-text">
+                <div class="container">
+                    <div class="hero-split">
+                        <div class="hero-media">
+                            {% if latest_exhibition.banner %}
+                                {% thumbnail latest_exhibition.banner "600" as banner_sm %}
+                                    {% thumbnail latest_exhibition.banner "900" as banner_md %}
+                                        {% thumbnail latest_exhibition.banner "1200" as banner_lg %}
+                                            <img src="{{ banner_lg.url }}"
+                                                 srcset="{{ banner_sm.url }} {{ banner_sm.width }}w, {{ banner_md.url }} {{ banner_md.width }}w, {{ banner_lg.url }} {{ banner_lg.width }}w"
+                                                 sizes="(max-width: 991px) 100vw, 54vw"
+                                                 alt="{{ latest_exhibition.title }}"
+                                                 class="hero-poster"
+                                                 width="{{ banner_lg.width }}"
+                                                 height="{{ banner_lg.height }}">
+                                        {% endthumbnail %}
+                                    {% endthumbnail %}
+                                {% endthumbnail %}
+                            {% else %}
+                                <div class="hero-poster--placeholder"></div>
+                            {% endif %}
+                        </div>
+                        <div class="hero-body">
+                            {% if not latest_exhibition.is_exhibition_active %}
+                                <span class="hero-badge">Предстоящая выставка</span>
+                            {% endif %}
                             <h1 class="hero-title">{{ latest_exhibition.title }}</h1>
                             <p class="hero-description">
                                 {{ latest_exhibition.date_start|date:"d E Y" }}
                                 — {{ latest_exhibition.date_end|date:"d E Y" }}
-                                {% if latest_exhibition.location %}<br>{{ latest_exhibition.location }}{% endif %}
                             </p>
                             <div class="hero-actions">
                                 <a href="{{ latest_exhibition.get_absolute_url }}" class="btn btn-primary btn-lg">
@@ -64,7 +75,7 @@
                             {% for partner in latest_exhibition.partners.all %}
                                 <a href="{{ partner.get_absolute_url }}" class="hero-partner-logo"
                                    title="{{ partner.name }}">
-                                    {% thumbnail partner.logo "100x100" as logo %}
+                                    {% thumbnail partner.logo "160x160" as logo %}
                                         <img src="{{ logo.url }}" alt="{{ partner.name }}" loading="lazy">
                                     {% endthumbnail %}
                                 </a>
@@ -97,25 +108,25 @@
             </section>
         {% endif %}
 
-        <section class="stats-section">
+        <section class="stats-section" aria-label="Статистика выставки">
             <div class="container">
                 <div class="stats-grid">
-                    <div class="stat-item">
+                    <a href="{% url 'exhibition:exhibitions-list-url' %}" class="stat-item">
                         <span class="stat-number">{{ stats.years }}</span>
-                        <span class="stat-label">лет выставок</span>
-                    </div>
-                    <div class="stat-item">
-                        <span class="stat-number">{{ stats.designers }}</span>
-                        <span class="stat-label">дизайнеров</span>
-                    </div>
-                    <div class="stat-item">
+                        <span class="stat-label">лет выставке</span>
+                    </a>
+                    <a href="{% url 'exhibition:category-list-url' %}" class="stat-item">
                         <span class="stat-number">{{ stats.projects }}</span>
                         <span class="stat-label">проектов</span>
-                    </div>
-                    <div class="stat-item">
+                    </a>
+                    <a href="{% url 'exhibition:winners-list-all' %}" class="stat-item">
                         <span class="stat-number">{{ stats.winners }}</span>
                         <span class="stat-label">победителей</span>
-                    </div>
+                    </a>
+                    <a href="{% url 'exhibition:jury-list-all' %}" class="stat-item">
+                        <span class="stat-number">{{ stats.jury }}</span>
+                        <span class="stat-label">жюри</span>
+                    </a>
                 </div>
             </div>
         </section>
