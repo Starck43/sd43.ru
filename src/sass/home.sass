@@ -3,46 +3,54 @@
 @use "main/mixins"
 @use "main/vars" as *
 
-// Hero Section
+// Hero Section (split layout: flush banner + minimal info)
 .hero-section
-	position: relative
-	min-height: 70vh
-	display: flex
-	align-items: center
-	overflow: hidden
-
-.hero-banner
-	position: absolute
-	inset: 0
-	z-index: 0
-
-.hero-bg
-	width: 100%
-	height: 100%
-	object-fit: cover
-
-.hero-bg--placeholder
-	background: linear-gradient(135deg, $main-color 0%, color.adjust($main-color, $lightness: 20%) 100%)
-
-.hero-overlay
-	position: absolute
-	inset: 0
-	background: linear-gradient(to right, rgba($main-color, 0.85) 0%, rgba($main-color, 0.4) 100%)
-
-.hero-content
-	position: relative
-	z-index: 1
-	width: 100%
-	padding: 6rem 0
-
-	+mixins.media-max(md)
-		padding: 4rem 0
+	background: transparent
+	padding: 0
+	margin-top: 2rem
 
 	+mixins.media-max(sm)
-		padding: 3rem 0
+		margin-top: 1rem
 
-	&--centered
-		background: linear-gradient(135deg, $main-color 0%, color.adjust($main-color, $lightness: 15%) 100%)
+.hero-split
+	display: grid
+	grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr)
+	gap: 0
+	align-items: stretch
+
+	+mixins.media-max(lg)
+		grid-template-columns: minmax(0, 1fr)
+
+.hero-media
+	min-width: 0
+	margin: 0
+	padding: 0
+	line-height: 0
+
+.hero-poster
+	display: block
+	width: 100%
+	height: auto
+
+.hero-poster--placeholder
+	width: 100%
+	min-height: 320px
+	height: 100%
+	background: linear-gradient(135deg, $main-color 0%, color.adjust($main-color, $lightness: 20%) 100%)
+
+.hero-body
+	min-width: 0
+	display: flex
+	flex-direction: column
+	justify-content: center
+	align-items: flex-start
+	padding: 2.5rem clamp(1.5rem, 4vw, 4rem)
+
+	+mixins.media-max(md)
+		padding: 2rem $container-margin-md
+
+	+mixins.media-max(sm)
+		padding: 1.5rem $container-margin-xs
 
 .hero-badge
 	display: inline-block
@@ -53,25 +61,35 @@
 	font-weight: 600
 	text-transform: uppercase
 	letter-spacing: 1px
-	margin-bottom: 1.5rem
+	margin-bottom: 1.25rem
 
 .hero-title
-	font-size: clamp(2.5rem, 5vw, 4rem)
+	font-size: clamp(1.75rem, 3vw, 2.5rem)
 	font-weight: 300
-	color: #fff
+	color: $main-color
 	text-transform: uppercase
-	letter-spacing: 2px
-	margin-bottom: 1.5rem
-	line-height: 1.1
+	letter-spacing: 1.5px
+	margin: 0 0 1.25rem
+	line-height: 1.15
 
 .hero-description
-	font-size: 1.25rem
-	color: rgba(255, 255, 255, 0.9)
-	margin-bottom: 2rem
+	font-size: 1.2rem
+	color: $light-text-color
+	margin: 0 0 2rem
 	line-height: 1.6
 
 .hero-actions
-	margin-bottom: 2rem
+	margin: 0
+
+	.btn-primary
+		background: $main-color
+		color: #fff
+		border-color: $main-color
+
+		&:hover
+			background: color.adjust($main-color, $lightness: 10%)
+			border-color: color.adjust($main-color, $lightness: 10%)
+			color: #fff !important
 
 .hero-partners
 	margin-top: 2rem
@@ -88,34 +106,45 @@
 	display: flex
 	align-items: center
 	justify-content: center
-	width: 120px
-	height: 120px
-	background: rgba(255, 255, 255, 0.2)
+	width: 170px
+	height: 140px
+	background: transparent
+	border: 1px solid transparent
 	border-radius: var(--border-radius)
-	transition: background 200ms ease, transform 200ms ease
+	transition: border-color 180ms ease, transform 180ms ease
 
 	+mixins.media-max(sm)
-		width: 96px
-		height: 96px
+		width: 120px
+		height: 100px
 
 	&:hover
-		background: rgba(255, 255, 255, 0.2)
+		background: transparent
+		border-color: rgba($main-color, 0.25)
 		transform: translateY(-2px)
 
+	&:focus-visible
+		background: transparent
+		border-color: $main-color
+		outline: 2px solid $primary-color
+		outline-offset: 2px
+
 	img
-		width: 100px
-		height: 100px
+		width: 150px
+		height: 120px
+		max-width: 100%
+		max-height: 100%
 		object-fit: contain
 
 		+mixins.media-max(sm)
-			width: 80px
-			height: 80px
+			width: 110px
+			height: 90px
 
 // Stats Section
 .stats-section
 	background: $main-color
 	color: $menu-text-color
 	padding: 2rem 0
+	margin-top: -2vh
 
 .stats-grid
 	display: grid
@@ -136,6 +165,17 @@
 	display: flex
 	flex-direction: column
 	gap: 0.5rem
+	color: inherit
+	text-decoration: none
+	transition: opacity 180ms ease
+
+	&:hover
+		opacity: 0.85
+		color: inherit !important
+
+	&:focus-visible
+		outline: 2px solid $primary-color
+		outline-offset: 4px
 
 .stat-number
 	font-size: clamp(2rem, 4vw, 3rem)
@@ -183,7 +223,7 @@
 
 // About Section
 .about-section
-	padding: 3rem 0
+	padding: 3rem 0 0
 	background: $body-bg
 
 	.container
@@ -193,7 +233,7 @@
 	background: $highlight-block-bg
 	border-radius: var(--border-radius)
 	padding: 2.5rem
-	box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06)
+	box-shadow: none
 
 	+mixins.media-max(sm)
 		padding: 1.5rem
@@ -391,12 +431,18 @@
 
 	.hero-partners-grid
 		justify-content: center
+		gap: 1.5rem 2rem
 
 	.hero-partner-logo
-		background: $highlight-block-bg
+		background: transparent
 
 		&:hover
-			background: color.adjust($highlight-block-bg, $lightness: -3%)
+			background: transparent
+			border-color: rgba($main-color, 0.25)
+
+		&:focus-visible
+			background: transparent
+			border-color: $main-color
 
 .partners-grid
 	display: grid

@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 from unittest.mock import patch
 
 from django.core.cache import cache
@@ -6,8 +6,9 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from blog.models import Article
 from exhibition.forms import ApplicationForm
-from exhibition.models import Exhibitions
+from exhibition.models import Exhibitions, Jury
 
 LOCMEM_CACHE = {
 	'default': {
@@ -135,3 +136,61 @@ class ExhibitionDetailTests(TestCase):
         url = reverse('exhibition:exhibition-detail-url', kwargs={'exh_year': exhibition.slug})
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
+
+
+@override_settings(CACHES=LOCMEM_CACHE, DISABLE_CAPTCHA_IN_DEBUG=True)
+class HomePageTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.jury_1 = Jury(name='Жюри 1', slug='jury-test-1', status=True)
+        self.jury_1.save()
+        self.jury_2 = Jury(name='Жюри 2', slug='jury-test-2', status=True)
+        self.jury_2.save()
+        self.jury_hidden = Jury(name='Скрытое', slug='jury-hidden', status=False)
+        self.jury_hidden.save()
+
+        self.past_exh = Exhibitions.objects.create(
+            title='Прошлая 2025',
+            slug='2025',
+            date_start=timezone.make_aware(datetime(2025, 2, 10, 10, 0)),
+            date_end=timezone.make_aware(datetime(2025, 2, 13, 18, 0)),
+        )
+        self.past_exh.jury.add(self.jury_1, self.jury_2, self.jury_hidden)
+
+        self.upcoming_exh = Exhibitions.objects.create(
+            title='2027 КУРС НА СЧАСТЬЕ',
+            slug='2027',
+            date_start=timezone.now() + timedelta(days=30),
+            date_end=timezone.now() + timedelta(days=33),
+            location='зал ВЯТКА',
+        )
+        self.upcoming_exh.jury.add(self.jury_1)
+        Article.objects.create(title='Тест статьи', slug='test-article-home', content='<p>Текст</p>')
+
+    def test_homepage_stats_hero_and_original_block_order(self):
+        response = self.client.get(reverse('exhibition:index'))
+        self.assertEqual(response.status_code, 200)
+        stats = response.context['stats']
+        self.assertNotIn('designers', stats)
+        self.assertEqual(stats['jury'], 2)
+        self.assertEqual(stats['years'], int(self.upcoming_exh.exh_year) - 2008 + 1)
+
+        html = response.content.decode()
+        self.assertNotIn('hero-overlay', html)
+        self.assertIn('Предстоящая выставка', html)
+        self.assertLess(html.index('class="stats-section"'), html.index('class="articles-section"'))
+        self.assertIn(f'href="{reverse("exhibition:exhibitions-list-url")}"', html)
+        self.assertIn(f'href="{reverse("exhibition:category-list-url")}"', html)
+        self.assertIn(f'href="{reverse("exhibition:winners-list-all")}"', html)
+        self.assertIn(f'href="{reverse("exhibition:jury-list-all")}"', html)
+
+        stats_html = html[html.index('class="stats-section"'):]
+        self.assertLess(stats_html.index('лет выставке'), stats_html.index('проектов'))
+        self.assertLess(stats_html.index('проектов'), stats_html.index('победителей'))
+        self.assertLess(stats_html.index('победителей'), stats_html.index('>жюри<'))
+
+    def test_upcoming_badge_hidden_when_exhibition_started(self):
+        self.upcoming_exh.date_start = timezone.now() - timedelta(days=1)
+        self.upcoming_exh.save()
+        response = self.client.get(reverse('exhibition:index'))
+        self.assertNotContains(response, 'Предстоящая выставка')
