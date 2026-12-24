@@ -276,6 +276,11 @@ else:
 
     print_step "Collecting static files..."
     "$PYTHON" "$PROJECT_DIR/manage.py" collectstatic --noinput
+
+    print_step "Clearing template fragment cache..."
+    if ! "$PYTHON" "$PROJECT_DIR/manage.py" clear_template_cache --all --verbose; then
+        print_warning "Failed to clear template cache (continuing deploy)"
+    fi
 }
 
 # Запуск/перезапуск приложения
