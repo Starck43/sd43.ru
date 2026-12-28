@@ -29,10 +29,10 @@
     "autoprefixer": "^10.7.1",
     "esbuild": "^0.28.2",
     "esbuild-sass-plugin": "^3.7.0",
-    "glob": "^15.0.9",
+    "glob": "^15.0.12",
     "postcss": "^8.5.35",
     "postcss-import": "^17.0.1",
-    "sass": "^2.2.0"
+    "sass": "^2.3.0"
   },
   "browserslist": {
     "production": [
