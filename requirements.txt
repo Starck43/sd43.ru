@@ -18,7 +18,7 @@ PyJWT==2.15.1
 cryptography==51.0.1
 Pillow==13.0.0
 redis==8.1.0
-sorl-thumbnail==13.5.0
+sorl-thumbnail==13.5.1
 openpyxl==3.1.5
 Wand==0.7.4
 zipp==4.1.2
