@@ -12,7 +12,22 @@
 
         {% for person in exhibitors %}
             <li class="winners-group mb-3">
-                <h3 class="mt-0">{{ person.grouper }}</h3>
+                {% with slug=person.list.0.exhibitor_slug %}
+                    <h3 class="mt-0 winners-person-heading">
+                        {% if slug %}
+                            <a class="winners-profile-link profile-link"
+                               href="{% url 'exhibition:exhibitor-detail-url' slug %}"
+                               title="Профиль участника: {{ person.grouper }}">
+                                <span>{{ person.grouper }}</span>
+                                <svg class="icon external-arrow-icon winners-profile-arrow" aria-hidden="true">
+                                    <use xlink:href="#external-arrow-icon"></use>
+                                </svg>
+                            </a>
+                        {% else %}
+                            {{ person.grouper }}
+                        {% endif %}
+                    </h3>
+                {% endwith %}
                 <ul>
                     {% for nom in person.list %}
                         <li>
@@ -36,5 +51,3 @@
     </ol>
 
 {% endblock persons_list %}
-
-

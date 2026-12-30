@@ -10,8 +10,8 @@ from django.dispatch import receiver
 from django.template.loader import render_to_string
 
 from .logic import send_email_async
-from .models import Portfolio, Winners, Image
-from .cache import invalidate_portfolio_cache
+from .models import Portfolio, Winners, Image, Gallery, Exhibitions, Exhibitors, Jury, Partners
+from .cache import invalidate_portfolio_cache, invalidate_persons_cache, invalidate_gallery_cache
 from .utils import set_user_group
 
 logger = logging.getLogger(__name__)
@@ -51,6 +51,12 @@ def portfolio_image_changed(sender, instance, **kwargs):
 		invalidate_portfolio_cache(instance.portfolio)
 
 
+@receiver([post_save, post_delete], sender=Gallery)
+def exhibition_gallery_changed(sender, instance, **kwargs):
+	if instance.exhibition_id and instance.exhibition:
+		invalidate_gallery_cache(instance.exhibition.slug)
+
+
 @receiver(m2m_changed, sender=Portfolio.nominations.through)
 def portfolio_nominations_changed(sender, instance, **kwargs):
 	invalidate_portfolio_cache(instance)
@@ -58,7 +64,46 @@ def portfolio_nominations_changed(sender, instance, **kwargs):
 
 @receiver([post_save, post_delete], sender=Winners)
 def portfolio_victory_changed(sender, instance, **kwargs):
-	invalidate_portfolio_cache(instance.portfolio)
+	if instance.portfolio_id:
+		invalidate_portfolio_cache(instance.portfolio)
+	slugs = [instance.exhibition.slug] if instance.exhibition_id else None
+	invalidate_persons_cache('winners', exhibition_slugs=slugs, include_index=True)
+
+
+@receiver([post_save, post_delete], sender=Jury)
+def jury_changed(sender, instance, **kwargs):
+	invalidate_persons_cache('jury', exhibition_slugs=None, include_index=True)
+
+
+@receiver([post_save, post_delete], sender=Exhibitors)
+def exhibitors_changed(sender, instance, **kwargs):
+	invalidate_persons_cache('exhibitors', exhibition_slugs=None, include_index=True)
+
+
+@receiver([post_save, post_delete], sender=Partners)
+def partners_changed(sender, instance, **kwargs):
+	invalidate_persons_cache('partners', exhibition_slugs=None, include_index=True)
+
+
+@receiver(m2m_changed, sender=Exhibitions.jury.through)
+def exhibition_jury_m2m_changed(sender, instance, action, **kwargs):
+	if action in ('post_add', 'post_remove', 'post_clear'):
+		slugs = [instance.slug] if isinstance(instance, Exhibitions) else None
+		invalidate_persons_cache('jury', exhibition_slugs=slugs, include_index=True)
+
+
+@receiver(m2m_changed, sender=Exhibitions.exhibitors.through)
+def exhibition_exhibitors_m2m_changed(sender, instance, action, **kwargs):
+	if action in ('post_add', 'post_remove', 'post_clear'):
+		slugs = [instance.slug] if isinstance(instance, Exhibitions) else None
+		invalidate_persons_cache('exhibitors', exhibition_slugs=slugs, include_index=True)
+
+
+@receiver(m2m_changed, sender=Exhibitions.partners.through)
+def exhibition_partners_m2m_changed(sender, instance, action, **kwargs):
+	if action in ('post_add', 'post_remove', 'post_clear'):
+		slugs = [instance.slug] if isinstance(instance, Exhibitions) else None
+		invalidate_persons_cache('partners', exhibition_slugs=slugs, include_index=True)
 
 
 @receiver(user_signed_up, dispatch_uid="new_user_notification")

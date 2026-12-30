@@ -228,8 +228,31 @@
 		root.querySelectorAll('.ck-editor-container').forEach(attachButton);
 	}
 
+	function allEditorsAttached() {
+		const textareas = document.querySelectorAll('textarea.django_ckeditor_5');
+		if (!textareas.length) return true;
+		for (const textarea of textareas) {
+			if (textarea.closest('.empty-form')) continue;
+			const container = textarea.closest('.ck-editor-container');
+			if (!container || !container.querySelector(`.${BUTTON_CLASS}`)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	document.addEventListener('DOMContentLoaded', () => {
+		const hasEditors = Boolean(document.querySelector('textarea.django_ckeditor_5'));
+		if (!hasEditors) return;
+
 		scan(document);
+
+		const hasDynamicInlineEditor = Boolean(
+			document.querySelector('.empty-form textarea.django_ckeditor_5')
+		);
+		if (!hasDynamicInlineEditor && allEditorsAttached()) {
+			return;
+		}
 
 		const observer = new MutationObserver((mutations) => {
 			for (const mutation of mutations) {
@@ -238,10 +261,14 @@
 					const container = node.closest?.('.ck-editor-container');
 					if (container) {
 						attachButton(container);
-					} else {
+					} else if (node.matches?.('.ck-editor-container') || node.querySelector?.('.ck-editor-container')) {
 						scan(node);
 					}
 				}
+			}
+
+			if (!hasDynamicInlineEditor && allEditorsAttached()) {
+				observer.disconnect();
 			}
 		});
 

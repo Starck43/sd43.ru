@@ -584,10 +584,7 @@ class ImageInlineForm(forms.ModelForm):
 					Max('sort')
 				)['sort__max']
 				self.initial['sort'] = (max_sort or 0) + 1
-			else:
-				self.initial['sort'] = 1
-
-			if 'exhibition' in self.initial:
+			elif 'exhibition' in self.initial:
 				exhibition_id = self.initial['exhibition']
 				max_sort = Gallery.objects.filter(exhibition_id=exhibition_id).aggregate(
 					Max('sort')
@@ -619,6 +616,23 @@ class ImageInlineForm(forms.ModelForm):
 
 
 class ImageInlineFormSet(forms.BaseInlineFormSet):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self._base_max_sort = 0
+		if self.instance and self.instance.pk:
+			self._base_max_sort = self.model.objects.filter(
+				**{self.fk.name: self.instance}
+			).aggregate(Max('sort'))['sort__max'] or 0
+
+	def _construct_form(self, i, **kwargs):
+		if i >= self.initial_form_count():
+			initial = dict(kwargs.get('initial') or {})
+			if not initial.get('sort'):
+				offset = i - self.initial_form_count() + 1
+				initial['sort'] = self._base_max_sort + offset
+			kwargs['initial'] = initial
+		return super()._construct_form(i, **kwargs)
+
 	def clean(self):
 		super().clean()
 

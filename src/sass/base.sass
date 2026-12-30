@@ -87,22 +87,26 @@ h3, h4
 
 .controls
 	position: relative
+	display: flex
+	align-items: center
+	justify-content: space-between
+	gap: 0.75rem
 	flex: 100%
-	margin-top: 1rem
+	margin-top: 0.75rem
 
 	.back-link
-		display: flex
+		display: inline-flex
 		align-items: center
 
 	.filter-toggler
-		position: absolute
-		top: 0
-		right: 0
-		gap: 4px
+		display: inline-flex
+		align-items: center
+		gap: 0.35rem
+		padding: 0.25rem 0
 
 		svg
-			width: 1.5rem
-			height: 1.5rem
+			width: 1.35rem
+			height: 1.35rem
 
 #main-title
 	overflow: visible
@@ -190,19 +194,20 @@ h3, h4
 	+mixins.media-max(lg)
 		column-gap: $col-width-md - $brand-logo-width + 40px
 		.brand-logo
-			width: $brand-logo-width - 70px
+			width: $brand-logo-width - 84px
+			flex-shrink: 0
 
 			& ~ .banner-link, & ~ .brand-text
-				height: $brand-logo-width - 70px
+				height: $brand-logo-width - 84px
 
 	+mixins.media-max(md)
 		column-gap: $container-margin-md
 		padding-top: $container-margin-md
 		.brand-logo
-			width: $brand-logo-width - 100px
+			width: $brand-logo-width - 116px
 
 			& ~ .banner-link, & ~ .brand-text
-				height: $brand-logo-width - 100px
+				height: $brand-logo-width - 116px
 		.year-text
 			font-size: 1.4em
 
@@ -210,10 +215,10 @@ h3, h4
 	+mixins.media-max(sm)
 		column-gap: $container-margin-xs
 		.brand-logo
-			width: $brand-logo-width - 130px
+			width: $brand-logo-width - 138px
 
 			& ~ .banner-link, & ~ .brand-text
-				height: $brand-logo-width - 130px
+				height: $brand-logo-width - 138px
 				margin-right: $container-margin-xs
 
 
@@ -326,9 +331,38 @@ h3, h4
 	h4
 		font-weight: 300
 
+.winners-person-heading,
+.participant-heading
+	margin-bottom: 0.4rem
+
+.profile-link,
+.winners-profile-link
+	display: inline-flex
+	align-items: center
+	gap: 0.35rem
+	color: var(--main-color)
+	text-decoration: none
+	transition: color 150ms ease
+
+	.external-arrow-icon,
+	.winners-profile-arrow
+		width: 0.9em
+		height: 0.9em
+		flex-shrink: 0
+		stroke: currentColor
+		transition: transform 150ms ease
+
+	&:hover,
+	&:focus-visible
+		color: var(--link-hover-color)
+
+		.external-arrow-icon,
+		.winners-profile-arrow
+			transform: translate(2px, -2px)
+
 .categories-grid .grid-cell
 	img
-		padding: 10% 25% 40%
+		padding: 8% 24% 42%
 		background-color: #fff
 
 		& ~ .img-title
@@ -342,9 +376,12 @@ h3, h4
 	.category-title
 		position: absolute
 		display: flex
-		align-items: flex-end
+		align-items: center
 		justify-content: center
-		padding: 65% 5% 5%
+		inset: 58% 0 0 0
+		padding: 0 6% 6%
+		margin: 0
+		line-height: 1.2
 		text-align: center
 		text-transform: lowercase
 		color: var(--main-color)

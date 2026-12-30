@@ -28,15 +28,17 @@ class ImagePreviewMixin:
 
 		if not field or not field.name:
 			return format_html(
-				'<img src="/media/site/no-image.png" style="width:{}px;height:{}px;">',
+				'<img class="admin-list-thumb" src="/media/site/no-image.png" alt="" '
+				'style="width:{}px;height:{}px;">',
 				self.THUMB_SIZE[0],
 				self.THUMB_SIZE[1],
 			)
 
 		return format_html(
-			'<img src="{}" style="width:{}px; height:auto; object-fit:contain;">',
+			'<img class="admin-list-thumb" src="{}" alt="" style="width:{}px;height:{}px;">',
 			field.url,
-			self.THUMB_SIZE[0]
+			self.THUMB_SIZE[0],
+			self.THUMB_SIZE[1],
 		)
 
 	def get_list_display(self, request):
@@ -93,12 +95,10 @@ class ImagesInlineAdminMixin(admin.StackedInline):
 	class Media:
 		css = {
 			'all': (
-				'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
 				'admin/css/portfolio-images.min.css',
 			)
 		}
 		js = (
-			# 'admin/js/vendor/jquery/jquery.js',
 			'https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js',
 			'admin/js/portfolio-images.min.js',
 		)
@@ -145,29 +145,10 @@ class PersonAdminMixin(ImagePreviewMixin, MediaWidgetMixin):
 
 	@staticmethod
 	def clear_person_cache(obj):
+		from .cache import invalidate_persons_cache
+
 		absolute_url = obj.__class__.__name__.lower()
-
-		# 1. Базовые варианты
-		delete_cached_fragment('persons', absolute_url, None)
-		delete_cached_fragment('persons', absolute_url, '')
-		delete_cached_fragment('persons', absolute_url, 'all')
-
-		if isinstance(obj, Exhibitors):
-			exhibitions = obj.exhibitors_for_exh.only('slug')
-		elif isinstance(obj, Jury):
-			exhibitions = obj.jury_for_exh.only('slug')
-		elif isinstance(obj, Partners):
-			exhibitions = obj.partners_for_exh.only('slug')
-		else:
-			exhibitions = []
-
-		# 2. Для каждой выставки, где участвует этот объект
-		for exh in exhibitions:
-			delete_cached_fragment('persons', absolute_url, exh.slug)
-
-			# Также очищаем кэш контента выставки
-			delete_cached_fragment('exhibition_content', exh.slug)
-
+		invalidate_persons_cache(absolute_url, exhibition_slugs=None, include_index=True)
 		return f"Cleared cache for {absolute_url}"
 
 

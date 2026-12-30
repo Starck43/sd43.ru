@@ -5,6 +5,7 @@
 <div class="js-inline-admin-formset inline-group portfolio-images-grid"
      id="{{ inline_admin_formset.formset.prefix }}-group"
      data-inline-type="stacked"
+     data-formset-prefix="{{ inline_admin_formset.formset.prefix }}"
      data-inline-formset="{{ inline_admin_formset.inline_formset_data }}"
 >
     <fieldset class="module {{ inline_admin_formset.classes }}">
@@ -12,94 +13,108 @@
             <h2>{{ inline_admin_formset.opts.verbose_name_plural|capfirst }}</h2>
         {% endif %}
 
-        <input type="hidden" name="images_order" id="images-order">
+        <input type="hidden" name="{{ inline_admin_formset.formset.prefix }}_order"
+               id="{{ inline_admin_formset.formset.prefix }}-order"
+               class="js-images-order">
         {{ inline_admin_formset.formset.management_form }}
         {{ inline_admin_formset.formset.non_form_errors }}
 
-        <!-- Grid контейнер -->
         <div class="images-grid-container" data-is-draggable="true" data-initialized="false">
             {% for inline_admin_form in inline_admin_formset %}
                 {% with inline_admin_form.original as image_obj %}
-                    <div class="image-grid-item{% if image_obj or inline_admin_form.show_url %} has-original{% endif %}{% if forloop.last and inline_admin_formset.has_add_permission %} new-form empty-item last-related{% endif %}"
-                         id="{{ inline_admin_formset.formset.prefix }}-{% if not forloop.last %}{{ forloop.counter0 }}{% else %}empty{% endif %}"
-                         data-image-id="{{ image_obj.id }}"
+                    <div class="image-grid-item{% if image_obj or inline_admin_form.show_url %} has-original{% else %} new-form{% endif %}{% if forloop.last and inline_admin_formset.has_add_permission %} empty-item last-related{% endif %}{% if inline_admin_form.form.errors %} has-errors{% endif %}"
+                         id="{{ inline_admin_formset.formset.prefix }}-{% if forloop.last and inline_admin_formset.has_add_permission %}empty{% else %}{{ forloop.counter0 }}{% endif %}"
+                         {% if image_obj %}data-image-id="{{ image_obj.id }}"{% endif %}
                     >
-
-                        <!-- Скрытые поля Django формы -->
                         <div class="django-fields" style="display: none;">
-                            {{ inline_admin_form.form }}
+                            {% for hidden in inline_admin_form.form.hidden_fields %}
+                                {{ hidden }}
+                            {% endfor %}
+                            {% for field in inline_admin_form.form.visible_fields %}
+                                {% if field.name != 'file' and field.name != 'DELETE' %}
+                                    {{ field }}
+                                {% endif %}
+                            {% endfor %}
                         </div>
 
-                        <!-- Превью изображения -->
                         {% if image_obj and image_obj.file %}
-                            <div class="image-thumbnail" data-image-id="{{ image_obj.id }}">
-                                <a href="{{ image_obj.file.url }}" target="_blank" class="image-container image-link">
-                                    {% if image_obj.file %}
-                                        {# Используем thumb.html для превью #}
-                                        {% with image_obj.file as thumb %}
-                                            {% include "exhibition/thumb.html" %}
-                                        {% endwith %}
-                                    {% else %}
-                                        <img class="lazyloaded"
-                                             src="{{ image_obj.file.url }}"
-                                             loading="lazy"
-                                             alt="{{ image_obj.title|default:'Изображение' }}">
-                                    {% endif %}
-                                </a>
+                            <div class="image-thumbnail" data-image-id="{{ image_obj.id }}" title="Нажмите, чтобы заменить фото">
+                                <div class="image-container">
+                                    {% with image_obj.file as thumb %}
+                                        {% include "exhibition/thumb.html" %}
+                                    {% endwith %}
+                                </div>
                                 <div class="image-title">
                                     {% if image_obj.title %}
-                                        {{ image_obj.title|truncatechars:20 }}
-                                    {% elif image_obj.file %}
-                                        <!-- Показываем имя файла в нижнем регистре -->
-                                        {{ image_obj.file.name|filename|lower }}
+                                        {{ image_obj.title|truncatechars:24 }}
                                     {% else %}
-                                        <span class="no-title">новое фото</span>
+                                        {{ image_obj.file.name|filename|lower }}
                                     {% endif %}
                                 </div>
-                                <!-- Input file для существующих фото -->
                                 <input type="file"
                                        accept="image/*"
+                                       id="{{ inline_admin_form.form.file.id_for_label }}"
                                        name="{{ inline_admin_form.form.file.html_name }}"
                                        data-sort="{{ image_obj.sort }}"
-                                       style="position: absolute; width: 100%; height: 100%; top: 0; left: 0; opacity: 0; cursor: pointer; z-index: 1;"
+                                       class="image-grid-file-input"
                                 >
                             </div>
-
                         {% else %}
-
                             <div class="image-thumbnail empty-thumbnail">
                                 <div class="image-container no-image">
-                                    <i class="fas fa-plus"></i>
-                                    <div class="drag-drop-hint">Или перетащите файл</div>
+                                    <i class="fas fa-plus" aria-hidden="true"></i>
+                                    <div class="drag-drop-hint">Нажмите или перетащите фото</div>
                                 </div>
                                 <div class="image-title">Новое фото</div>
-
-                                {{ inline_admin_form.form.file }}
+                                <input type="file"
+                                       accept="image/*"
+                                       {% if forloop.last and inline_admin_formset.has_add_permission %}multiple{% endif %}
+                                       id="{{ inline_admin_form.form.file.id_for_label }}"
+                                       name="{{ inline_admin_form.form.file.html_name }}"
+                                       class="image-grid-file-input"
+                                >
                             </div>
-
                         {% endif %}
 
-                        <!-- Действия -->
+                        {% if inline_admin_form.form.errors %}
+                            <div class="image-grid-errors" role="alert">
+                                {{ inline_admin_form.form.non_field_errors }}
+                                {% for field in inline_admin_form.form %}
+                                    {{ field.errors }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
                         <div class="image-actions">
                             {% if image_obj %}
+                                {% if image_obj.file %}
+                                    <a href="{{ image_obj.file.url }}" target="_blank" rel="noopener"
+                                       class="action-btn view-button" title="Открыть оригинал" aria-label="Открыть оригинал">
+                                        <i class="fas fa-eye" aria-hidden="true"></i>
+                                    </a>
+                                {% endif %}
                                 <a href="{% url inline_admin_form.model_admin.opts|admin_urlname:'change' image_obj.pk|admin_urlquote %}"
-                                   class="button edit-button" title="Изменить">
-                                    <i class="fas fa-edit"></i>
+                                   class="action-btn edit-button" title="Изменить" aria-label="Изменить">
+                                    <i class="fas fa-edit" aria-hidden="true"></i>
                                 </a>
 
                                 {% if inline_admin_formset.formset.can_delete and inline_admin_formset.has_delete_permission %}
-                                    <label class="delete-checkbox" title="Удалить">
+                                    <label class="action-btn delete-checkbox" title="Отметить для удаления">
                                         {{ inline_admin_form.deletion_field.field }}
-                                        <span class="delete-icon"><i class="fas fa-trash"></i></span>
+                                        <span class="delete-icon"><i class="fas fa-trash" aria-hidden="true"></i></span>
                                     </label>
                                 {% endif %}
+                            {% elif not forloop.last or not inline_admin_formset.has_add_permission %}
+                                <button type="button" class="action-btn remove-staged-btn"
+                                        title="Убрать фото" aria-label="Убрать фото">
+                                    <i class="fas fa-times" aria-hidden="true"></i>
+                                </button>
                             {% endif %}
                         </div>
 
-                        <!-- Индикатор сортировки (только для существующих фото) -->
                         {% if image_obj %}
-                            <div class="sort-indicator">
-                                <i class="fas fa-arrows-alt"></i>
+                            <div class="sort-indicator" title="Перетащите для изменения порядка">
+                                <i class="fas fa-grip-vertical" aria-hidden="true"></i>
                             </div>
                         {% endif %}
                     </div>
@@ -109,50 +124,59 @@
 
         {% if inline_admin_formset.has_add_permission %}
             {% with inline_admin_formset.formset.empty_form as empty_form %}
-                <div class="empty-form-template" style="display:none">
+                <template class="empty-form-template">
                     <div class="image-grid-item new-form empty-item">
-                        <!-- ВСЕ django-поля -->
-                        <div class="django-fields" style="display:none">
-                            {{ empty_form }}
+                        <div class="django-fields" style="display: none;">
+                            {% for hidden in empty_form.hidden_fields %}
+                                {{ hidden }}
+                            {% endfor %}
+                            {% for field in empty_form.visible_fields %}
+                                {% if field.name != 'file' and field.name != 'DELETE' %}
+                                    {{ field }}
+                                {% endif %}
+                            {% endfor %}
                         </div>
 
                         <div class="image-thumbnail empty-thumbnail">
                             <div class="image-container no-image">
-                                <i class="fas fa-plus"></i>
-                                <div class="drag-drop-hint">Или перетащите файл</div>
+                                <i class="fas fa-plus" aria-hidden="true"></i>
+                                <div class="drag-drop-hint">Нажмите или перетащите фото</div>
                             </div>
                             <div class="image-title">Новое фото</div>
-
-                            {# ВАЖНО: используем django input #}
-                            {{ empty_form.file }}
+                            <input type="file"
+                                   accept="image/*"
+                                   multiple
+                                   id="{{ empty_form.file.id_for_label }}"
+                                   name="{{ empty_form.file.html_name }}"
+                                   class="image-grid-file-input"
+                            >
                         </div>
 
                         <div class="image-actions"></div>
                     </div>
-                </div>
+                </template>
             {% endwith %}
         {% endif %}
 
+        <div class="image-management-buttons">
+            <button type="button" class="btn btn-toggle-selection js-toggle-selection none-selected">
+                <i class="fas fa-check-square" aria-hidden="true"></i>
+                <span class="btn-text">Выбрать все</span>
+            </button>
+            <span class="images-grid-notice" role="alert" hidden></span>
+        </div>
+
+        <div class="images-info-panel">
+            <div class="images-info-panel__title">
+                <i class="fas fa-info-circle" aria-hidden="true"></i>
+                <strong>Подсказка</strong>
+            </div>
+            <ul class="mb-0">
+                <li>Нажмите на существующее фото, чтобы заменить его, или на <i class="fas fa-eye" aria-hidden="true"></i> — открыть оригинал</li>
+                <li>Нажмите «Новое фото» или перетащите сразу несколько изображений в сетку для добавления</li>
+                <li>Перетаскивайте карточки, чтобы изменить порядок сортировки</li>
+                <li>Используйте <i class="fas fa-edit" aria-hidden="true"></i> для редактирования названия и <i class="fas fa-trash" aria-hidden="true"></i> для удаления</li>
+            </ul>
+        </div>
     </fieldset>
-</div>
-
-<!-- Кнопки управления всеми элементами -->
-<div class="image-management-buttons">
-    <button type="button" class="btn btn-toggle-selection" id="toggleSelection">
-        <i class="fas fa-check-square me-1"></i> <span class="btn-text">Выбрать все</span>
-    </button>
-</div>
-
-<!-- Информационная панель -->
-<div class="images-info-panel">
-    <i class="fas fa-info-circle"></i>
-    <strong>Инструкция:</strong>
-    <ul class="mb-0">
-        <li>Нажмите на фото для замены изображения</li>
-        <li>Используйте кнопку <i class="fas fa-edit"></i> для редактирования названия и сортировки</li>
-        <li>Используйте кнопку <i class="fas fa-trash"></i> для удаления фото</li>
-        <li>Кнопка "Выбрать все" переключает выделение всех фото</li>
-        <li>Перетаскивайте фото для изменения порядка</li>
-        <li>Перетащите файл на элемент "Новое фото" для загрузки</li>
-    </ul>
 </div>

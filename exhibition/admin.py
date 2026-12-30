@@ -27,6 +27,22 @@ from .services import delete_cached_fragment, WinnersService
 admin.site.unregister(User)  # чтобы снять с регистрации модель User
 
 
+def _parse_order_positions(order_str: str) -> dict[int, int]:
+	"""Разбирает строку порядка вида '12:1,15:2' или '12,15' в словарь {pk: sort}."""
+	positions = {}
+	for fallback_pos, raw in enumerate(order_str.split(','), start=1):
+		token = raw.strip()
+		if not token:
+			continue
+		if ':' in token:
+			pk_part, pos_part = token.split(':', 1)
+			if pk_part.isdigit() and pos_part.isdigit():
+				positions[int(pk_part)] = int(pos_part)
+		elif token.isdigit():
+			positions[int(token)] = fallback_pos
+	return positions
+
+
 class ImagesInline(ImagesInlineAdminMixin):
 	model = Image
 
@@ -36,6 +52,7 @@ class ImagesInline(ImagesInlineAdminMixin):
 
 class GalleryInlineAdmin(ImagesInlineAdminMixin):
 	model = Gallery
+	fields = ('file', 'title', 'sort', 'filename')
 	verbose_name_plural = "Фото с выставки"
 
 	max_num = 30  # Максимум 30 изображений
@@ -282,18 +299,41 @@ class ExhibitionsAdmin(ImagePreviewMixin, MediaWidgetMixin, MetaSeoFieldsAdmin, 
 		if not change:
 			delete_cached_fragment('exhibitions_list')
 
-		# Инвалидация кэшей списков персон и главной при изменении состава
+		# Инвалидация кэшей списков персон и главной (выполняем после коммита транзакции)
 		changed = getattr(form, 'changed_data', []) or []
 		if not change or 'partners' in changed:
-			delete_cached_fragment('index_page')
-			for value in (None, '', 'all', obj.slug):
-				delete_cached_fragment('persons', 'partners', value)
+			from .cache import invalidate_persons_cache
+			invalidate_persons_cache('partners', exhibition_slugs=[obj.slug], include_index=True)
 		if not change or 'jury' in changed:
-			for value in (None, '', 'all', obj.slug):
-				delete_cached_fragment('persons', 'jury', value)
+			from .cache import invalidate_persons_cache
+			invalidate_persons_cache('jury', exhibition_slugs=[obj.slug], include_index=True)
 		if not change or 'exhibitors' in changed:
-			for value in (None, '', 'all', obj.slug):
-				delete_cached_fragment('persons', 'exhibitors', value)
+			from .cache import invalidate_persons_cache
+			invalidate_persons_cache('exhibitors', exhibition_slugs=[obj.slug], include_index=True)
+
+	def save_related(self, request, form, formsets, change):
+		super().save_related(request, form, formsets, change)
+
+		order = request.POST.get('gallery_order')
+		if not order:
+			return
+
+		positions = _parse_order_positions(order)
+		if not positions:
+			return
+
+		items = Gallery.objects.filter(exhibition=form.instance).in_bulk(positions.keys())
+		to_update = []
+		for item_id, pos in positions.items():
+			item = items.get(item_id)
+			if item and item.sort != pos:
+				item.sort = pos
+				to_update.append(item)
+
+		if to_update:
+			Gallery.objects.bulk_update(to_update, ['sort'])
+			from .cache import invalidate_gallery_cache
+			invalidate_gallery_cache(form.instance.slug)
 
 
 @admin.register(Categories)
@@ -536,7 +576,7 @@ class EventsAdmin(MetaSeoFieldsAdmin, admin.ModelAdmin):
 		super().save_model(request, obj, form, change)
 
 		if change and old_exhibition and old_exhibition != (obj.exhibition.slug if obj.exhibition else None):
-			delete_cached_fragment('exhibition_events', old_exhibition.slug)
+			delete_cached_fragment('exhibition_events', old_exhibition)
 
 		if obj.exhibition:
 			delete_cached_fragment('exhibition_events', obj.exhibition.slug)
@@ -614,16 +654,22 @@ class PortfolioAdmin(ImagePreviewMixin, MediaWidgetMixin, MetaSeoFieldsAdmin, ad
 		if not order:
 			return
 
-		ids = [int(pk) for pk in order.split(',') if pk.isdigit()]
+		positions = _parse_order_positions(order)
+		if not positions:
+			return
 
-		images = Image.objects.in_bulk(ids)
-
-		for index, image_id in enumerate(ids, start=1):
+		images = Image.objects.filter(portfolio=form.instance).in_bulk(positions.keys())
+		to_update = []
+		for image_id, pos in positions.items():
 			img = images.get(image_id)
-			if img:
-				img.sort = index
+			if img and img.sort != pos:
+				img.sort = pos
+				to_update.append(img)
 
-		Image.objects.bulk_update(images.values(), ['sort'])
+		if to_update:
+			Image.objects.bulk_update(to_update, ['sort'])
+			from .cache import invalidate_portfolio_cache
+			invalidate_portfolio_cache(form.instance)
 
 	def save_model(self, request, obj, form, change):
 		images = request.FILES.getlist('files')

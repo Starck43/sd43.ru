@@ -10,7 +10,14 @@
     <ol class="list-style-none">
         {% for person in object_list %}
             <li>
-                <a href="{{ person.get_absolute_url }}"><h3 class="mt-0">{{ person }}</h3></a>
+                <h3 class="mt-0 participant-heading">
+                    <a class="profile-link" href="{{ person.get_absolute_url }}">
+                        <span>{{ person }}</span>
+                        <svg class="icon external-arrow-icon" aria-hidden="true">
+                            <use xlink:href="#external-arrow-icon"></use>
+                        </svg>
+                    </a>
+                </h3>
             </li>
         {% empty %}
             <h3>Пока не определены!</h3>
@@ -18,5 +25,3 @@
     </ol>
 
 {% endblock persons_list %}
-
-

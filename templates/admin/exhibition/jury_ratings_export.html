@@ -6,7 +6,7 @@
     <link rel="stylesheet" href="{% static 'admin/css/export.min.css' %}">
     <style>
 		.export-header {
-			border-bottom: 1px solid #dee2e6;
+			border-bottom: 1px solid var(--bs-border-color, #dee2e6);
 			padding-bottom: 15px;
 			margin-bottom: 20px;
 		}
@@ -360,8 +360,8 @@
 
         {% else %}
             <!-- Нет данных -->
-            <div class="alert alert-info fade">
-                <h5 class="alert-heading"><i class="fas fa-info-circle mr-1"></i>Нет данных для отображения</h5>
+            <div class="alert alert-info">
+                <h5 class="alert-heading"><i class="fas fa-info-circle me-1"></i>Нет данных для отображения</h5>
                 <p>Для формирования отчета необходимо:</p>
                 <ul class="mb-0">
                     <li>Назначить жюри для выставки</li>
@@ -373,7 +373,7 @@
 
         <!-- Информационная панель -->
         <div class="info-panel">
-            <div class="info-title"><i class="fas fa-info-circle mr-1"></i>Информация по отчету:</div>
+            <div class="info-title"><i class="fas fa-info-circle me-1"></i>Информация по отчету:</div>
             <div class="info-text">
                 • Отображаются только проекты с оценками жюри<br>
                 • Оценки считаются только от жюри, участвующих в этой выставке<br>

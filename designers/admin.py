@@ -53,9 +53,6 @@ class AchievementAdmin(ImagePreviewMixin, MediaWidgetMixin, admin.ModelAdmin):
 class DesignerAdmin(ImagePreviewMixin, MediaWidgetMixin, MetaSeoFieldsAdmin, admin.ModelAdmin):
 	PREVIEW_FIELDS = ('logo', )
 
-	class Media:
-		js = ['/static/js/designers.min.js']
-
 	form = DesignerForm
 	list_display = ('id', 'owner', 'slug', 'status')
 	list_display_links = ('id', 'owner')

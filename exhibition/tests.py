@@ -10,7 +10,7 @@ from django.utils import timezone
 from blog.models import Article
 from designers.models import Designer
 from exhibition.forms import ApplicationForm
-from exhibition.models import ConsentLog, Exhibitors, Exhibitions, Jury, Organizer, Partners
+from exhibition.models import ConsentLog, Exhibitors, Exhibitions, Jury, Nominations, Organizer, Partners, Winners
 
 User = get_user_model()
 
@@ -310,3 +310,307 @@ class PrivacyAndComplianceTests(TestCase):
         self.assertNotContains(response, '/accounts/vk/')
         self.assertNotContains(response, '/accounts/odnoklassniki/')
         self.assertNotContains(response, '/accounts/google/')
+
+
+@override_settings(CACHES=LOCMEM_CACHE, DISABLE_CAPTCHA_IN_DEBUG=True)
+class CacheAndWinnersTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_jury_save_and_m2m_invalidate_all_jury_and_index_caches(self):
+        from django.core.cache.utils import make_template_fragment_key
+        with patch.object(Exhibitions, 'IMAGE_OPTIMIZE_ASYNC', False):
+            exh = Exhibitions.objects.create(
+                title='Тест 2027',
+                slug='2027',
+                date_start=timezone.now() - timedelta(days=1),
+                date_end=timezone.now() + timedelta(days=30),
+            )
+        # Имитируем заполненный кэш (как в Redis на проде)
+        key_all = make_template_fragment_key('persons', ['jury', None])
+        key_year = make_template_fragment_key('persons', ['jury', '2027'])
+        key_exh = make_template_fragment_key('exhibition_content', ['2027'])
+        key_idx = make_template_fragment_key('index_page')
+
+        with self.captureOnCommitCallbacks(execute=True):
+            cache.set(key_all, 'stale-all', 300)
+            cache.set(key_year, 'stale-2027', 300)
+            cache.set(key_exh, 'stale-exh', 300)
+            cache.set(key_idx, 'stale-idx', 300)
+            with patch.object(Jury, 'IMAGE_OPTIMIZE_ASYNC', False):
+                jury = Jury(name='Новый Член Жюри', slug='new-jury-member', status=True)
+                jury.save()
+
+        self.assertIsNone(cache.get(key_all))
+        self.assertIsNone(cache.get(key_year))
+        self.assertIsNone(cache.get(key_exh))
+        self.assertIsNone(cache.get(key_idx))
+
+        # Повторно заполняем кэш и привязываем жюри к выставке через M2M
+        with self.captureOnCommitCallbacks(execute=True):
+            cache.set(key_all, 'stale-all-2', 300)
+            cache.set(key_year, 'stale-2027-2', 300)
+            cache.set(key_exh, 'stale-exh-2', 300)
+            cache.set(key_idx, 'stale-idx-2', 300)
+            exh.jury.add(jury)
+
+        self.assertIsNone(cache.get(key_all))
+        self.assertIsNone(cache.get(key_year))
+        self.assertIsNone(cache.get(key_exh))
+        self.assertIsNone(cache.get(key_idx))
+
+    def test_winners_page_links_name_with_arrow_to_exhibitor_detail(self):
+        with patch.object(Exhibitions, 'IMAGE_OPTIMIZE_ASYNC', False):
+            exh = Exhibitions.objects.create(
+                title='Выставка 2026',
+                slug='2026',
+                date_start=timezone.now() - timedelta(days=30),
+                date_end=timezone.now() - timedelta(days=20),
+            )
+        nom = Nominations.objects.create(title='Лучшая гостиная', slug='best-living')
+        with patch.object(Exhibitors, 'IMAGE_OPTIMIZE_ASYNC', False):
+            exhibitor = Exhibitors(name='Студия Тест', slug='studio-test-win', status=True)
+            exhibitor.save()
+        Winners.objects.create(exhibition=exh, nomination=nom, exhibitor=exhibitor)
+
+        response = self.client.get(reverse('exhibition:winners-list-year', kwargs={'exh_year': '2026'}))
+        self.assertEqual(response.status_code, 200)
+        detail_url = reverse('exhibition:exhibitor-detail-url', kwargs={'slug': 'studio-test-win'})
+        self.assertContains(response, f'href="{detail_url}"')
+        self.assertContains(response, 'winners-profile-arrow')
+        self.assertContains(response, '#external-arrow-icon')
+
+        exh.exhibitors.add(exhibitor)
+        exh_resp = self.client.get(reverse('exhibition:exhibitors-list-year', kwargs={'exh_year': '2026'}))
+        self.assertEqual(exh_resp.status_code, 200)
+        self.assertContains(exh_resp, 'profile-link')
+        self.assertContains(exh_resp, '#external-arrow-icon')
+
+
+@override_settings(CACHES=LOCMEM_CACHE, DISABLE_CAPTCHA_IN_DEBUG=True)
+class AdminWidgetAndInlineTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.staff_user = User.objects.create_superuser(
+            username='admin-test',
+            email='admin-test@example.com',
+            password='admin-password',
+        )
+
+    def test_site_version_is_4_2_1(self):
+        from crm.project import VERSION
+        self.assertEqual(VERSION, '4.2.1')
+
+    def test_media_widget_renders_empty_and_filled_safely(self):
+        from types import SimpleNamespace
+        from exhibition.widgets import MediaWidget
+
+        widget = MediaWidget()
+        widget.is_required = False
+
+        empty_html = widget.render('logo', None, attrs={'id': 'id_logo'})
+        self.assertIn('data-media-widget', empty_html)
+        self.assertIn('is-empty', empty_html)
+        self.assertIn('id="logo-clear_id"', empty_html)
+        self.assertNotIn('{name}-clear_id', empty_html)
+        self.assertNotIn('<script', empty_html)
+
+        class DummyFile:
+            url = '/media/logos/evil"onclick="alert(1).png'
+            path = '/nonexistent'
+
+            def __str__(self):
+                return 'logos/<img onerror=alert(1)>.png'
+
+        filled_html = widget.render('logo', DummyFile(), attrs={'id': 'id_logo'})
+        self.assertIn('is-filled', filled_html)
+        self.assertNotIn('<img onerror=alert(1)>', filled_html)
+        self.assertIn('&lt;img onerror=alert(1)&gt;.png', filled_html)
+        self.assertIn('evil&quot;onclick=&quot;alert(1).png', filled_html)
+        self.assertIn('Заменить файл', filled_html)
+        # Zoom link must be sibling of preview button, not nested inside role="button"
+        self.assertLess(filled_html.index('</div><a class="media-widget__zoom"'), filled_html.index('class="media-widget__meta"'))
+
+        # Persisted clear state after failed POST validation (value is False)
+        cleared_html = widget.render('logo', False, attrs={'id': 'id_logo'})
+        self.assertIn('is-cleared', cleared_html)
+        self.assertIn('class="media-widget__clear-input" checked', cleared_html)
+
+        # Disabled and accept attrs honored
+        disabled_html = widget.render('logo', None, attrs={'id': 'id_logo', 'disabled': True, 'accept': '.webp'})
+        self.assertIn('is-disabled', disabled_html)
+        self.assertIn('accept=".webp"', disabled_html)
+        self.assertIn('aria-disabled="true"', disabled_html)
+
+        required_widget = MediaWidget()
+        required_widget.is_required = True
+        required_html = required_widget.render('cover', DummyFile(), attrs={'id': 'id_cover'})
+        self.assertNotIn('cover-clear_id', required_html)
+
+        svg_field = SimpleNamespace(accept='.svg')
+        svg_widget = MediaWidget(field=svg_field)
+        self.assertIn('accept=".svg"', svg_widget.render('logo', None))
+
+    def test_image_inline_formset_sets_next_sort_for_portfolio_and_exhibition(self):
+        from django.forms import inlineformset_factory
+        from exhibition.forms import ImageInlineForm, ImageInlineFormSet
+        from exhibition.models import Gallery, Image, Portfolio
+
+        with patch.object(Exhibitions, 'IMAGE_OPTIMIZE_ASYNC', False), \
+                patch.object(Exhibitors, 'IMAGE_OPTIMIZE_ASYNC', False), \
+                patch.object(Portfolio, 'IMAGE_OPTIMIZE_ASYNC', False), \
+                patch.object(Image, 'IMAGE_OPTIMIZE_ASYNC', False), \
+                patch.object(Gallery, 'IMAGE_OPTIMIZE_ASYNC', False):
+            exh = Exhibitions.objects.create(
+                title='Сортировка 2027',
+                slug='sort-2027',
+                date_start=timezone.now(),
+                date_end=timezone.now() + timedelta(days=5),
+            )
+            owner = Exhibitors(name='Автор Сорт', slug='author-sort', status=True)
+            owner.save()
+            portfolio = Portfolio(owner=owner, exhibition=exh, title='Проект Сорт')
+            portfolio.save()
+            Image.objects.create(portfolio=portfolio, sort=4)
+            Gallery.objects.bulk_create([Gallery(exhibition=exh, file='gallery/test.jpg', sort=7)])
+
+        PortfolioFormSet = inlineformset_factory(
+            Portfolio, Image, form=ImageInlineForm, formset=ImageInlineFormSet,
+            fields=('file', 'sort'), extra=2,
+        )
+        p_fs = PortfolioFormSet(instance=portfolio)
+        self.assertEqual(p_fs.forms[1].initial['sort'], 5)
+        self.assertEqual(p_fs.forms[2].initial['sort'], 6)
+
+        GalleryFormSet = inlineformset_factory(
+            Exhibitions, Gallery, form=ImageInlineForm, formset=ImageInlineFormSet,
+            fields=('file', 'title', 'sort'), extra=2,
+        )
+        g_fs = GalleryFormSet(instance=exh)
+        self.assertEqual(g_fs.forms[1].initial['sort'], 8)
+        self.assertEqual(g_fs.forms[2].initial['sort'], 9)
+
+    def test_admin_save_related_ordering_and_events_cache_invalidation(self):
+        from types import SimpleNamespace
+        from django.contrib.admin.sites import AdminSite
+        from django.core.cache.utils import make_template_fragment_key
+        from django.test import RequestFactory
+        from exhibition.admin import EventsAdmin, ExhibitionsAdmin, PortfolioAdmin
+        from exhibition.models import Events, Gallery, Image, Portfolio
+
+        rf = RequestFactory()
+        site = AdminSite()
+
+        with patch.object(Exhibitions, 'IMAGE_OPTIMIZE_ASYNC', False), \
+                patch.object(Exhibitors, 'IMAGE_OPTIMIZE_ASYNC', False), \
+                patch.object(Portfolio, 'IMAGE_OPTIMIZE_ASYNC', False), \
+                patch.object(Image, 'IMAGE_OPTIMIZE_ASYNC', False), \
+                patch.object(Gallery, 'IMAGE_OPTIMIZE_ASYNC', False):
+            exh_a = Exhibitions.objects.create(
+                title='Выставка A', slug='exh-a',
+                date_start=timezone.now(), date_end=timezone.now() + timedelta(days=3),
+            )
+            exh_b = Exhibitions.objects.create(
+                title='Выставка B', slug='exh-b',
+                date_start=timezone.now(), date_end=timezone.now() + timedelta(days=3),
+            )
+            owner = Exhibitors(name='Автор Порядок', slug='author-order', status=True)
+            owner.save()
+            portfolio = Portfolio(owner=owner, exhibition=exh_a, title='Проект Порядок')
+            portfolio.save()
+            img1 = Image.objects.create(portfolio=portfolio, sort=1)
+            img2 = Image.objects.create(portfolio=portfolio, sort=2)
+            Gallery.objects.bulk_create([
+                Gallery(exhibition=exh_a, file='gallery/a1.jpg', sort=1),
+                Gallery(exhibition=exh_a, file='gallery/a2.jpg', sort=2),
+            ])
+            gal1, gal2 = list(Gallery.objects.filter(exhibition=exh_a).order_by('sort'))
+
+            # Test PortfolioAdmin.save_related with id:pos positions (e.g. staged item at pos 2)
+            p_admin = PortfolioAdmin(Portfolio, site)
+            req = rf.post('/', {'images_order': f'{img2.pk}:1,{img1.pk}:3'})
+            req.user = self.staff_user
+            form = SimpleNamespace(instance=portfolio, save_m2m=lambda: None)
+            with self.captureOnCommitCallbacks(execute=True):
+                p_admin.save_related(req, form, [], change=True)
+            img1.refresh_from_db()
+            img2.refresh_from_db()
+            self.assertEqual(img2.sort, 1)
+            self.assertEqual(img1.sort, 3)
+
+            # Test ExhibitionsAdmin.save_related with gallery_order + gallery cache invalidation
+            e_admin = ExhibitionsAdmin(Exhibitions, site)
+            gal_key = make_template_fragment_key('exhibition_gallery', ['exh-a'])
+            cache.set(gal_key, 'stale-gallery', 300)
+            req_g = rf.post('/', {'gallery_order': f'{gal2.pk}:1,{gal1.pk}:2'})
+            req_g.user = self.staff_user
+            form_e = SimpleNamespace(instance=exh_a, save_m2m=lambda: None)
+            with self.captureOnCommitCallbacks(execute=True):
+                e_admin.save_related(req_g, form_e, [], change=True)
+            gal1.refresh_from_db()
+            gal2.refresh_from_db()
+            self.assertEqual(gal2.sort, 1)
+            self.assertEqual(gal1.sort, 2)
+            self.assertIsNone(cache.get(gal_key))
+
+            # Test EventsAdmin.save_model changing exhibition clears old_exhibition slug cleanly
+            from datetime import time as dt_time
+            ev = Events.objects.create(
+                exhibition=exh_a,
+                title='Лекция',
+                date_event=timezone.now().date(),
+                time_start=dt_time(10, 0),
+                time_end=dt_time(11, 0),
+            )
+            ev_key_a = make_template_fragment_key('exhibition_events', ['exh-a'])
+            ev_key_b = make_template_fragment_key('exhibition_events', ['exh-b'])
+            cache.set(ev_key_a, 'stale-ev-a', 300)
+            cache.set(ev_key_b, 'stale-ev-b', 300)
+            ev.exhibition = exh_b
+            ev_admin = EventsAdmin(Events, site)
+            ev_admin.save_model(rf.post('/'), ev, form=None, change=True)
+            self.assertIsNone(cache.get(ev_key_a))
+            self.assertIsNone(cache.get(ev_key_b))
+
+    def test_admin_pages_render_without_broken_assets(self):
+        from exhibition.models import Portfolio
+
+        with patch.object(Exhibitions, 'IMAGE_OPTIMIZE_ASYNC', False), \
+                patch.object(Exhibitors, 'IMAGE_OPTIMIZE_ASYNC', False), \
+                patch.object(Portfolio, 'IMAGE_OPTIMIZE_ASYNC', False), \
+                patch.object(Designer, 'IMAGE_OPTIMIZE_ASYNC', False):
+            exh = Exhibitions.objects.create(
+                title='Админ Тест 2027',
+                slug='admin-test-2027',
+                date_start=timezone.now(),
+                date_end=timezone.now() + timedelta(days=5),
+            )
+            owner = Exhibitors(name='Дизайнер Админ', slug='designer-admin-test', status=True)
+            owner.save()
+            portfolio = Portfolio(owner=owner, exhibition=exh, title='Портфолио Админ')
+            portfolio.save()
+            designer = Designer(owner=owner, slug='des-admin-test', status=2)
+            designer.save()
+
+        self.client.force_login(self.staff_user)
+
+        dashboard = self.client.get('/admin/', secure=True)
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertContains(dashboard, '4.2.1')
+        self.assertContains(dashboard, 'media-widget.min.js')
+
+        exh_change = self.client.get(f'/admin/exhibition/exhibitions/{exh.pk}/change/', secure=True)
+        self.assertEqual(exh_change.status_code, 200)
+        self.assertContains(exh_change, 'data-media-widget')
+        self.assertContains(exh_change, 'data-formset-prefix="gallery"')
+        self.assertContains(exh_change, 'name="gallery_order"')
+
+        portfolio_change = self.client.get(f'/admin/exhibition/portfolio/{portfolio.pk}/change/', secure=True)
+        self.assertEqual(portfolio_change.status_code, 200)
+        self.assertContains(portfolio_change, 'data-media-widget')
+        self.assertContains(portfolio_change, 'data-formset-prefix="images"')
+        self.assertContains(portfolio_change, 'name="images_order"')
+
+        designer_change = self.client.get(f'/admin/designers/designer/{designer.pk}/change/', secure=True)
+        self.assertEqual(designer_change.status_code, 200)
+        self.assertNotContains(designer_change, 'designers.min.js')

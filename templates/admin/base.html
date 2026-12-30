@@ -4,13 +4,14 @@
 {% block extrahead %}
     {{ block.super }}
     <link rel="stylesheet" href="{% md5url 'admin/css/admin-style.min.css' %}" type="text/css"/>
+    <script src="{% md5url 'admin/js/media-widget.min.js' %}" defer></script>
     <script src="{% md5url 'admin/js/ckeditor-file-upload.min.js' %}" defer></script>
 {% endblock %}
 
 {% block footer %}
     {% if not is_popup %}
-        <footer class="main-footer {{ jazzmin_ui.footer_classes }}">
-            <div class="float-right d-none d-sm-inline">
+        <footer class="app-footer {{ jazzmin_ui.footer_classes }}">
+            <div class="float-end d-none d-sm-inline">
                 <b>Версия:</b> {% site_version %}
             </div>
             {% autoescape off %}
