@@ -1,0 +1,35 @@
+{% extends "registration/base.html" %}
+{% load custom_tags %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% md5url 'admin/css/admin-style.min.css' %}" type="text/css"/>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'login-theme-toggle';
+            btn.setAttribute('aria-label', 'Переключить тему');
+
+            function syncIcon() {
+                var isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+                btn.title = isDark ? 'Включить светлую тему' : 'Включить тёмную тему';
+                btn.innerHTML = isDark
+                    ? '<i class="fas fa-sun" aria-hidden="true"></i>'
+                    : '<i class="fas fa-moon" aria-hidden="true"></i>';
+            }
+
+            btn.addEventListener('click', function () {
+                var next = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-bs-theme', next);
+                try {
+                    localStorage.setItem('jazzmin-theme-mode', next);
+                } catch (e) {}
+                syncIcon();
+            });
+
+            syncIcon();
+            document.body.appendChild(btn);
+        });
+    </script>
+{% endblock %}

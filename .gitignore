@@ -16,6 +16,12 @@ media/*
 !media/site/**
 
 static/*
+!static/admin/
+static/admin/*
+!static/admin/img/
+static/admin/img/*
+!static/admin/img/brand/
+!static/admin/img/brand/*
 !static/designers/
 !static/designers/**
 !static/fonts/
