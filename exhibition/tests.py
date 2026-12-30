@@ -1,14 +1,18 @@
 from datetime import datetime, timedelta
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from blog.models import Article
+from designers.models import Designer
 from exhibition.forms import ApplicationForm
-from exhibition.models import Exhibitions, Jury
+from exhibition.models import ConsentLog, Exhibitors, Exhibitions, Jury, Organizer, Partners
+
+User = get_user_model()
 
 LOCMEM_CACHE = {
 	'default': {
@@ -194,3 +198,115 @@ class HomePageTests(TestCase):
         self.upcoming_exh.save()
         response = self.client.get(reverse('exhibition:index'))
         self.assertNotContains(response, 'Предстоящая выставка')
+
+
+@override_settings(CACHES=LOCMEM_CACHE, DISABLE_CAPTCHA_IN_DEBUG=True)
+class PrivacyAndComplianceTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_instagram_removed_from_models_and_templates(self):
+        for model in (Exhibitors, Partners, Organizer):
+            field_names = [f.name for f in model._meta.get_fields()]
+            self.assertNotIn('instagram', field_names)
+        response = self.client.get(reverse('exhibition:privacy-url'))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'logo-instagram')
+
+    def test_no_google_analytics_and_cookie_banner_present(self):
+        response = self.client.get(reverse('exhibition:privacy-url'))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'googletagmanager.com')
+        self.assertNotContains(response, 'G-Q63J4DDV30')
+        self.assertContains(response, 'id="cookieBanner"')
+        self.assertContains(response, 'initSd43Metrika')
+        self.assertContains(response, 'artservice08@yandex.ru')
+        self.assertContains(response, 'Яндекс ID')
+
+    def test_yandex_oauth_callback_and_auto_signup_disabled(self):
+        from django.conf import settings
+        self.assertFalse(settings.SOCIALACCOUNT_AUTO_SIGNUP)
+        self.assertIn('allauth.socialaccount.providers.yandex', settings.INSTALLED_APPS)
+        for old_provider in (
+            'allauth.socialaccount.providers.vk',
+            'allauth.socialaccount.providers.odnoklassniki',
+            'allauth.socialaccount.providers.google',
+        ):
+            self.assertNotIn(old_provider, settings.INSTALLED_APPS)
+        self.assertEqual(reverse('yandex_callback'), '/accounts/yandex/login/callback/')
+
+    def test_contacts_logs_consent_and_includes_proof_in_email(self):
+        with patch('exhibition.views.send_email', return_value=True) as send:
+            response = self.client.post(reverse('exhibition:contacts-url'), application_data())
+        self.assertRedirects(response, '/success/', fetch_redirect_response=False)
+        log = ConsentLog.objects.get(consent_type='application', email='ivan@example.com')
+        self.assertTrue(log.policy_url.endswith('/privacy/'))
+        email_html = send.call_args.kwargs['html_content']
+        self.assertIn('Согласие на обработку ПД подтверждено', email_html)
+
+    def test_deactivate_user_clears_contacts_pauses_designer_and_notifies(self):
+        user = User.objects.create_user(
+            username='deact-user',
+            email='deact@example.com',
+            password='test-password',
+            first_name='Анна',
+            last_name='Тест',
+        )
+        with patch.object(Exhibitors, 'IMAGE_OPTIMIZE_ASYNC', False), \
+                patch.object(Designer, 'IMAGE_OPTIMIZE_ASYNC', False):
+            exhibitor = Exhibitors(
+                user=user,
+                name='Анна Тест',
+                slug='anna-test-deact',
+                phone='+7 999 000-00-00',
+                email='anna@example.com',
+                address='г. Киров',
+                vk='https://vk.com/anna',
+                tg='https://t.me/anna',
+                site='https://anna.example.com',
+            )
+            exhibitor.save()
+            designer = Designer(owner=exhibitor, slug='anna-deact', status=2)
+            designer.save()
+
+        self.client.force_login(user)
+        with patch('exhibition.views.send_email', return_value=True) as send:
+            response = self.client.post(
+                reverse('exhibition:deactivate-user'),
+                {'deactivate': 'on'},
+                secure=True,
+            )
+        self.assertRedirects(response, reverse('account_logout'), fetch_redirect_response=False)
+        user.refresh_from_db()
+        exhibitor.refresh_from_db()
+        designer.refresh_from_db()
+        self.assertFalse(user.is_active)
+        self.assertEqual(exhibitor.phone, '')
+        self.assertEqual(exhibitor.email, '')
+        self.assertEqual(exhibitor.address, '')
+        self.assertEqual(exhibitor.vk, '')
+        self.assertEqual(exhibitor.tg, '')
+        self.assertEqual(exhibitor.site, '')
+        self.assertEqual(designer.status, 3)
+        self.assertTrue(
+            ConsentLog.objects.filter(consent_type='withdrawal', user=user, email='deact@example.com').exists()
+        )
+        send.assert_called_once()
+
+    @override_settings(
+        SOCIALACCOUNT_PROVIDERS={
+            'yandex': {
+                'SCOPE': ['login:info', 'login:email'],
+                'APP': {'client_id': 'test-yandex-id', 'secret': 'test-yandex-secret'},
+            }
+        }
+    )
+    def test_login_page_shows_only_yandex_id_and_privacy_note(self):
+        response = self.client.get(reverse('account_login'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Войти с Яндекс ID')
+        self.assertContains(response, '/accounts/yandex/login/')
+        self.assertContains(response, reverse('exhibition:privacy-url'))
+        self.assertNotContains(response, '/accounts/vk/')
+        self.assertNotContains(response, '/accounts/odnoklassniki/')
+        self.assertNotContains(response, '/accounts/google/')

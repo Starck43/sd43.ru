@@ -57,7 +57,12 @@
 				<!-- Подвал -->
 				<tr>
 					<td style="padding:20px 40px; background-color:#f4f1f7; border-top:1px solid #e5e0ee;">
-						<p style="margin:0; font-family:Calibri,'Segoe UI',Arial,sans-serif; font-size:12px; color:#999999;">Это автоматическое уведомление выставки «Сфера дизайна» · <a href="https://sd43.ru" style="color:#d1bee1; text-decoration:none;">sd43.ru</a></p>
+						{% if consent_timestamp %}
+						<p style="margin:0 0 8px; font-family:Calibri,'Segoe UI',Arial,sans-serif; font-size:12px; color:#555555;">
+							Согласие на обработку ПД подтверждено {{ consent_timestamp|date:"d.m.Y H:i:s" }} (МСК){% if client_ip %}, IP: {{ client_ip }}{% endif %}, политика: <a href="{{ policy_url }}" style="color:#160D32;">{{ policy_url }}</a>
+						</p>
+						{% endif %}
+						<p style="margin:0; font-family:Calibri,'Segoe UI',Arial,sans-serif; font-size:12px; color:#999999;">Это автоматическое уведомление выставки «Сфера дизайна» · <a href="https://sd43.ru" style="color:#160D32; text-decoration:none;">sd43.ru</a></p>
 					</td>
 				</tr>
 

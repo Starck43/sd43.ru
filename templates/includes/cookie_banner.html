@@ -1,0 +1,70 @@
+<div id="cookieBanner" class="cookie-banner" role="dialog" aria-live="polite" aria-label="Уведомление об использовании файлов cookie" hidden>
+    <div class="cookie-banner__inner">
+        <p class="cookie-banner__text">
+            Мы используем файлы cookie и сервис веб-аналитики «Яндекс.Метрика» (включая Вебвизор) для корректной
+            работы сайта и анализа посещаемости. Вы можете принять аналитические cookie или оставить только технически
+            необходимые. Подробнее — в
+            <a href="{{ main_domain_url }}/privacy/" target="_blank" rel="noopener">Политике обработки персональных данных</a>.
+        </p>
+        <div class="cookie-banner__actions">
+            <button type="button" class="cookie-banner__btn cookie-banner__btn--primary" data-cookie-action="accept">
+                Принять
+            </button>
+            <button type="button" class="cookie-banner__btn cookie-banner__btn--secondary" data-cookie-action="necessary">
+                Только необходимые
+            </button>
+        </div>
+    </div>
+</div>
+<script>
+    (function () {
+        var STORAGE_KEY = 'sd43_cookie_consent';
+        var banner = document.getElementById('cookieBanner');
+        if (!banner) return;
+
+        function getConsent() {
+            try {
+                return localStorage.getItem(STORAGE_KEY);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function setConsent(value) {
+            try {
+                localStorage.setItem(STORAGE_KEY, value);
+            } catch (e) {}
+            document.cookie = STORAGE_KEY + '=' + encodeURIComponent(value) + '; path=/; max-age=31536000; SameSite=Lax';
+            banner.hidden = true;
+            if (value === 'accepted') {
+                if (typeof window.initSd43Metrika === 'function') {
+                    window.initSd43Metrika();
+                }
+            } else {
+                window['disableYaCounter70052917'] = true;
+            }
+        }
+
+        if (!getConsent()) {
+            banner.hidden = false;
+        }
+
+        banner.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-cookie-action]');
+            if (!btn) return;
+            var action = btn.getAttribute('data-cookie-action');
+            if (action === 'accept') {
+                setConsent('accepted');
+            } else if (action === 'necessary') {
+                setConsent('necessary');
+            }
+        });
+
+        document.addEventListener('click', function (e) {
+            var trigger = e.target.closest('[data-cookie-settings]');
+            if (!trigger) return;
+            e.preventDefault();
+            banner.hidden = false;
+        });
+    })();
+</script>

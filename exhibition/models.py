@@ -118,7 +118,6 @@ class Profile(models.Model):
 	phone = models.CharField('Контактный телефон', validators=[phone_regex], max_length=18, blank=True)
 	email = models.EmailField('E-mail', max_length=75, blank=True)
 	site = models.URLField('Сайт', max_length=75, blank=True)
-	instagram = models.CharField('Instagram', max_length=75, blank=True, default="")
 	tg = models.CharField('Телеграм', max_length=75, blank=True, default='https://tg.me')
 	vk = models.CharField('Вконтакте', max_length=75, blank=True, default="https://vk.com")
 
@@ -139,7 +138,7 @@ class Profile(models.Model):
 				prefix = 'tel' if name == 'phone' else 'mailto'
 				link = prefix + ':' + value.lower()
 
-			if name in ['description', 'vk', 'tg', 'instagram']:
+			if name in ['description', 'vk', 'tg']:
 				label = ''
 
 			if name == 'site' and value:
@@ -866,3 +865,40 @@ class MetaSEO(models.Model):
 	def get_content(cls, model, object_id=None):
 		model_name = model.__name__.lower()
 		return cls.objects.filter(model__model=model_name, post_id=object_id or None).first()
+
+
+class ConsentLog(models.Model):
+	"""Журнал фиксации согласий и отзывов на обработку ПД (152-ФЗ, ч. 3 ст. 9)."""
+
+	CONSENT_TYPES = (
+		('signup', 'Регистрация на сайте'),
+		('social_signup', 'Регистрация через Яндекс ID'),
+		('application', 'Заявка на участие (/contacts/)'),
+		('designer_feedback', 'Обратная связь дизайнеру (*.sd43.ru)'),
+		('withdrawal', 'Отзыв согласия и деактивация аккаунта'),
+	)
+
+	user = models.ForeignKey(
+		User,
+		on_delete=models.SET_NULL,
+		null=True,
+		blank=True,
+		related_name='consent_logs',
+		verbose_name='Пользователь',
+	)
+	email = models.EmailField('E-mail', blank=True, default='')
+	consent_type = models.CharField('Тип события', max_length=32, choices=CONSENT_TYPES)
+	ip_address = models.GenericIPAddressField('IP-адрес', null=True, blank=True)
+	user_agent = models.CharField('User-Agent', max_length=300, blank=True, default='')
+	policy_url = models.CharField('Адрес политики', max_length=255, blank=True, default='')
+	created_at = models.DateTimeField('Дата и время', auto_now_add=True)
+
+	class Meta:
+		verbose_name = 'Запись о согласии на ПД'
+		verbose_name_plural = 'Журнал согласий на ПД'
+		db_table = 'consent_log'
+		ordering = ['-created_at']
+
+	def __str__(self):
+		target = self.email or (self.user.username if self.user else 'аноним')
+		return f'{self.get_consent_type_display()} — {target}'

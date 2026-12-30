@@ -5,7 +5,7 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from exhibition.models import Exhibitors
+from exhibition.models import ConsentLog, Exhibitors
 from .forms import FeedbackForm
 from .models import Designer
 
@@ -83,6 +83,17 @@ class SendMessageViewTests(TestCase):
 			response = self.client.post(self.url, feedback_data())
 		self.assertRedirects(response, '/success/', fetch_redirect_response=False)
 		send.assert_called_once()
+		self.assertTrue(
+			ConsentLog.objects.filter(consent_type='designer_feedback', email='ivan@example.com').exists()
+		)
+		self.assertIn('подтвердил согласие на обработку персональных данных', send.call_args.args[1])
+
+	def test_designer_page_has_privacy_footer_and_cookie_banner(self):
+		response = self.client.get(reverse('designers:designer-page-url', kwargs={'slug': self.designer.slug}))
+		self.assertEqual(response.status_code, 200)
+		self.assertContains(response, 'Политика обработки персональных данных')
+		self.assertContains(response, 'id="cookieBanner"')
+		self.assertNotContains(response, 'logo-instagram')
 
 	def test_honeypot_blocks_submission(self):
 		with patch('designers.views.send_email') as send:

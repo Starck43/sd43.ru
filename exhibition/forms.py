@@ -73,8 +73,8 @@ class DeactivateUserForm(forms.Form):
 	"""Подтверждение удаления аккаунта и отзыва согласия (152-ФЗ, п. 6.1 Политики)"""
 	deactivate = forms.BooleanField(
 		label='Подтверждаю удаление аккаунта и отзыв согласия на обработку персональных данных',
-		help_text='Вход в аккаунт будет заблокирован, публикация ваших данных на сайте прекращена. '
-		          'Дальнейшая обработка и уничтожение персональных данных — в соответствии с Политикой.',
+		help_text='Вход в аккаунт будет заблокирован, привязка Яндекс ID и контактные данные профиля удалены, '
+		          'а Оператору будет направлено уведомление для завершения обработки отзыва в срок до 30 дней.',
 		required=True
 	)
 
@@ -817,8 +817,9 @@ class CustomSocialSignupForm(PrivacyConsentMixin, SocialSignupForm):
 	def save(self, request):
 		user = super().save(request)
 		user = set_user_group(request, user)
-		#  user.is_active = True
 		user.save()
+		from .logic import log_consent
+		log_consent(request, 'social_signup', user=user, email=user.email)
 		return user
 
 
@@ -846,4 +847,6 @@ class AccountSignupForm(PrivacyConsentMixin, CaptchaValidationMixin, SignupForm)
 		user = super().save(request)
 		user = set_user_group(request, user)
 		user.save()
+		from .logic import log_consent
+		log_consent(request, 'signup', user=user, email=user.email)
 		return user

@@ -1,6 +1,7 @@
 import logging
 from itertools import chain
 
+from django.conf import settings
 from django.contrib import messages
 from django.db.models import Q, OuterRef, Subquery, Prefetch, CharField, Case, When
 from django.db.models.expressions import F
@@ -8,12 +9,14 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import redirect
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils import timezone
 from django.views.generic.detail import DetailView
 
 from crm.antispam import is_rate_limited
-from exhibition.logic import send_email
+from exhibition.logic import send_email, log_consent
 from exhibition.mixins import MetaSeoMixin
 from exhibition.models import Categories, Nominations, Winners, Portfolio, Image
+from exhibition.utils import get_client_ip
 from .forms import FeedbackForm
 from .mixins import DesignerAccessMixin
 from .models import Designer, Achievement
@@ -212,9 +215,13 @@ def send_message(request, slug):
 		'name': form.cleaned_data['name'],
 		'email': form.cleaned_data['from_email'],
 		'message': form.cleaned_data['message'],
+		'consent_timestamp': timezone.localtime(timezone.now()),
+		'client_ip': (get_client_ip(request) or '').strip(),
+		'policy_url': f'{settings.DOMAIN_URL}/privacy/',
 	}
 
 	if email_confirmation(data, recipients):
+		log_consent(request, 'designer_feedback', email=form.cleaned_data['from_email'])
 		if is_ajax:
 			return JsonResponse({'status': 'success'}, safe=False)
 		return redirect('/success/')
@@ -233,6 +240,9 @@ def email_confirmation(data, recipients):
 			'name': data['name'],
 			'email': data['email'],
 			'message': data['message'],
+			'consent_timestamp': data.get('consent_timestamp'),
+			'client_ip': data.get('client_ip', ''),
+			'policy_url': data.get('policy_url', f'{settings.DOMAIN_URL}/privacy/'),
 		})
 		# отправка письма на почту дизайнера
 		return send_email('Сообщение с сайта', template, recipients, reply_to=data['email'])

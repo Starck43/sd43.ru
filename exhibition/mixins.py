@@ -178,7 +178,7 @@ class ProfileAdminMixin:
 		fieldsets = (
 			('Профиль', {
 				'classes': ('profile-block',),
-				'fields': ('address', 'phone', 'email', 'site', 'vk', 'tg', 'instagram'),
+				'fields': ('address', 'phone', 'email', 'site', 'vk', 'tg'),
 			}),
 		)
 		fieldsets += super().get_fieldsets(request, obj) or ()

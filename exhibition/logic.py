@@ -481,3 +481,38 @@ def portfolio_upload_confirmation(images, request, obj):
 			'uploaded_images': uploaded_images,
 		})
 		send_email_async(subject, template, [obj.owner.user.email])
+
+
+def log_consent(request, consent_type: str, user=None, email: str = ''):
+	"""Фиксирует факт предоставления или отзыва согласия на обработку ПД (152-ФЗ, ч. 3 ст. 9)."""
+	from django.core.validators import validate_ipv46_address
+	from exhibition.models import ConsentLog
+	from exhibition.utils import get_client_ip
+
+	ip_address = None
+	user_agent = ''
+	if request is not None:
+		raw_ip = (get_client_ip(request) or '').strip()
+		if raw_ip:
+			try:
+				validate_ipv46_address(raw_ip)
+				ip_address = raw_ip
+			except ValidationError:
+				ip_address = None
+		user_agent = (request.META.get('HTTP_USER_AGENT') or '')[:300]
+
+	resolved_email = (email or (getattr(user, 'email', '') if user else '') or '').strip()[:254]
+	policy_url = f'{settings.DOMAIN_URL}/privacy/'
+
+	try:
+		return ConsentLog.objects.create(
+			user=user if (user and getattr(user, 'is_authenticated', False)) else None,
+			email=resolved_email,
+			consent_type=consent_type,
+			ip_address=ip_address,
+			user_agent=user_agent,
+			policy_url=policy_url,
+		)
+	except Exception:
+		logger.exception('Не удалось сохранить запись ConsentLog (%s, %s)', consent_type, resolved_email)
+		return None

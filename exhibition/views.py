@@ -4,6 +4,7 @@ from collections import defaultdict
 from os import SEEK_END
 
 from allauth.account.views import PasswordResetView
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import get_user_model
@@ -17,6 +18,7 @@ from django.forms import inlineformset_factory
 from django.http import HttpResponse, JsonResponse, Http404
 from django.shortcuts import render, redirect
 from django.template.loader import render_to_string
+from django.utils import timezone
 from django.views.decorators.cache import cache_page
 # from django.views.decorators.cache import cache_page
 from django.views.decorators.csrf import csrf_exempt
@@ -31,11 +33,11 @@ from designers.models import Designer
 from rating.forms import RatingForm
 from rating.models import Rating, Reviews
 from .forms import PortfolioForm, ImageForm, ImageFormHelper, UsersListForm, DeactivateUserForm, ApplicationForm
-from .logic import send_email
+from .logic import send_email, log_consent
 from .mixins import BannersMixin, MetaSeoMixin, ExhibitionsYearsMixin, ProjectsLazyLoadMixin
 from .models import *
 from .services import ProjectsQueryService
-from .utils import is_exhibitor_of_exhibition, is_jury_member, get_exhibitor_for_user, can_rate_portfolio
+from .utils import is_exhibitor_of_exhibition, is_jury_member, get_exhibitor_for_user, can_rate_portfolio, get_client_ip
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -750,11 +752,17 @@ def contacts(request):
 					'form': form,
 				}, status=429)
 
+			consent_time = timezone.localtime(timezone.now())
+			client_ip = (get_client_ip(request) or '').strip()
+
 			template = render_to_string('contacts/apply_email.html', {
 				'name': form.cleaned_data['name'],
 				'email': form.cleaned_data['email'],
 				'phone': form.cleaned_data['phone'],
 				'message': form.cleaned_data['message'],
+				'consent_timestamp': consent_time,
+				'client_ip': client_ip,
+				'policy_url': f'{settings.DOMAIN_URL}/privacy/',
 			})
 
 			is_sent = send_email(
@@ -764,6 +772,7 @@ def contacts(request):
 			)
 
 			if is_sent:
+				log_consent(request, 'application', email=form.cleaned_data['email'])
 				# messages.success(request, 'Ваша заявка успешно отправлена!')
 				return redirect('/success/')
 			else:
@@ -934,17 +943,58 @@ def send_reset_password_email(request):
 def deactivate_user(request):
 	"""Деактивация аккаунта и отзыв согласия на обработку ПД (152-ФЗ, п. 6.1 Политики).
 
-	Минимальный вариант: только is_active = False. Связанные данные
-	(Exhibitors, Portfolio, Jury, статьи и т.д.) намеренно не трогаем —
-	иначе разрушатся публичные архивы выставок и привязанные проекты.
+	Блокирует вход (is_active=False), удаляет привязки OAuth, очищает прямые
+	контактные данные участника, приостанавливает публикацию персонального поддомена
+	(если есть), фиксирует отзыв в ConsentLog и уведомляет Оператора по e-mail для
+	завершения обработки/уничтожения ПД в срок до 30 дней по 152-ФЗ.
 	"""
 	if request.method == 'POST':
 		form = DeactivateUserForm(request.POST)
 		if form.is_valid():
+			from allauth.socialaccount.models import SocialAccount
+
 			with transaction.atomic():
 				user = User.objects.select_for_update().get(pk=request.user.pk)
+				user_email = user.email
+				user_username = user.username
+				user_full_name = f'{user.first_name} {user.last_name}'.strip()
+
 				user.is_active = False
 				user.save(update_fields=['is_active'])
+
+				# Удаляем привязки OAuth (Яндекс ID и пр.) и токены
+				SocialAccount.objects.filter(user=user).delete()
+
+				# Очищаем прямые контактные ПД на привязанной карточке участника
+				exhibitor = Exhibitors.objects.filter(user=user).first()
+				if exhibitor:
+					Exhibitors.objects.filter(pk=exhibitor.pk).update(
+						address='',
+						phone='',
+						email='',
+						site='',
+						vk='',
+						tg='',
+					)
+					# Приостанавливаем публикацию персонального поддомена дизайнера
+					Designer.objects.filter(owner=exhibitor).update(status=3)
+
+				log_consent(request, 'withdrawal', user=user, email=user_email)
+
+			# Уведомляем Оператора об отзыве согласия (срок исполнения — до 30 дней по 152-ФЗ)
+			withdrawal_time = timezone.localtime(timezone.now())
+			notice_html = render_to_string('account/deactivation_email.html', {
+				'user_id': user.pk,
+				'username': user_username,
+				'full_name': user_full_name,
+				'email': user_email,
+				'withdrawal_timestamp': withdrawal_time,
+				'client_ip': (get_client_ip(request) or '').strip(),
+			})
+			send_email(
+				subject='Отзыв согласия на ПД и деактивация аккаунта (sd43.ru)',
+				html_content=notice_html,
+			)
 
 			return redirect('account_logout')
 	else:

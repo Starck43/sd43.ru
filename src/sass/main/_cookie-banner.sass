@@ -1,0 +1,105 @@
+@use "mixins"
+
+.cookie-banner
+	position: fixed
+	left: 1rem
+	right: 1rem
+	bottom: 1rem
+	z-index: 1080
+	display: flex
+	justify-content: center
+	pointer-events: none
+
+	&[hidden]
+		display: none
+
+	&__inner
+		pointer-events: auto
+		width: 100%
+		max-width: 960px
+		display: flex
+		align-items: center
+		justify-content: space-between
+		gap: 1.25rem
+		padding: 1rem 1.25rem
+		background-color: #ffffff
+		color: #222222
+		border: 1px solid rgba(22, 13, 50, 0.18)
+		border-left: 4px solid #160D32
+		border-radius: 0.5rem
+		box-shadow: 0 10px 30px rgba(22, 13, 50, 0.18)
+
+		+mixins.media-max(md)
+			flex-direction: column
+			align-items: stretch
+			gap: 0.875rem
+			padding: 0.875rem 1rem
+
+	&__text
+		margin: 0
+		font-size: 0.875rem
+		line-height: 1.45
+		color: #222222
+
+		a
+			color: #160D32
+			font-weight: 600
+			text-decoration: underline
+
+			&:hover
+				color: #3a247c
+
+	&__actions
+		display: flex
+		align-items: center
+		gap: 0.5rem
+		flex-shrink: 0
+
+		+mixins.media-max(sm)
+			flex-direction: column
+			align-items: stretch
+
+	&__btn
+		display: inline-flex
+		align-items: center
+		justify-content: center
+		padding: 0.55rem 1rem
+		font-size: 0.85rem
+		font-weight: 600
+		line-height: 1.2
+		border-radius: 0.375rem
+		border: 1px solid #160D32
+		white-space: nowrap
+		cursor: pointer
+		transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease
+
+		&--primary
+			background-color: #160D32
+			color: #ffffff
+
+			&:hover,
+			&:focus-visible
+				background-color: #2b1b5e
+				border-color: #2b1b5e
+				color: #ffffff
+
+		&--secondary
+			background-color: transparent
+			color: #160D32
+
+			&:hover,
+			&:focus-visible
+				background-color: #f4f1f9
+				color: #160D32
+
+.footer-cookie-link
+	background: none
+	border: none
+	padding: 0
+	color: inherit
+	font: inherit
+	text-decoration: underline
+	cursor: pointer
+
+	&:hover
+		opacity: 0.8

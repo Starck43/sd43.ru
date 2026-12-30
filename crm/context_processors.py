@@ -38,6 +38,7 @@ def common_context(request):
 		'exhibitions_list': exh_list,
 		'site_url': site_url,
 		'site_host': site_host,
+		'main_domain_url': settings.DOMAIN_URL,
 		'scheme': scheme,
 		# 'page_url': site_url + request.path,
 		'default_meta': meta,

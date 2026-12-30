@@ -20,7 +20,7 @@ from .mixins import (
 )
 from .models import (
 	Categories, Exhibitors, Organizer, Jury, Partners, Events, Nominations, Exhibitions, Winners,
-	Portfolio, PortfolioAttributes, Gallery, Image, MetaSEO
+	Portfolio, PortfolioAttributes, Gallery, Image, MetaSEO, ConsentLog
 )
 from .services import delete_cached_fragment, WinnersService
 
@@ -717,3 +717,19 @@ class MetaAdmin(admin.ModelAdmin):
 		return post
 
 	root.short_description = 'Запись'
+
+
+@admin.register(ConsentLog)
+class ConsentLogAdmin(admin.ModelAdmin):
+	list_display = ('created_at', 'consent_type', 'email', 'user', 'ip_address', 'policy_url')
+	list_filter = ('consent_type', 'created_at')
+	search_fields = ('email', 'user__username', 'user__email', 'ip_address')
+	readonly_fields = ('created_at', 'consent_type', 'user', 'email', 'ip_address', 'user_agent', 'policy_url')
+	date_hierarchy = 'created_at'
+	list_per_page = 50
+
+	def has_add_permission(self, request):
+		return False
+
+	def has_change_permission(self, request, obj=None):
+		return False

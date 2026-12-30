@@ -28,6 +28,11 @@
 	<div class="message-field">E-mail для обратной связи: <b>{{email}}</b></div>
 	<pre>{{message}}</pre>
 	<p>Чтобы ответить автору письма нажмите на <a href="mailto:{{email}}">эту ссылку</a></p>
+	{% if consent_timestamp %}
+	<p style="font-size:12px; color:#555;">
+		Отправитель подтвердил согласие на обработку персональных данных {{ consent_timestamp|date:"d.m.Y H:i:s" }} (МСК){% if client_ip %}, IP: {{ client_ip }}{% endif %} (<a href="{{ policy_url }}">{{ policy_url }}</a>).
+	</p>
+	{% endif %}
 	<br>
 	<i>Пожалуйста, не отвечайте на письмо через почтовую программу, так как оно отправлено почтовым роботом!</i>
 </body>

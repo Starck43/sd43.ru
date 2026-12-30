@@ -2,12 +2,14 @@
 {% load crispy_forms_tags %}
 {% load i18n %}
 
-{% block page_title %}{% trans "Sign Up" %}{% endblock %}
+{% block page_title %}Завершение регистрации{% endblock %}
 
 {% block content %}
 
-<p>{% blocktrans with provider_name=account.get_provider.name site_name=site.name %}You are about to use your {{provider_name}} account to login to
-{{site_name}}. As a final step, please complete the following form:{% endblocktrans %}</p>
+<p>
+	Вы входите с помощью <b>{% if account.get_provider.id == "yandex" %}Яндекс ID{% else %}{{ account.get_provider.name }}{% endif %}</b>.
+	Для завершения регистрации на сайте «Сфера Дизайна» проверьте данные и подтвердите согласие на обработку персональных данных:
+</p>
 
 <form class="signup" id="signup_form" method="post" action="{% url 'socialaccount_signup' %}">
 
@@ -19,7 +21,7 @@
 	<input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}" />
 	{% endif %}
 
-	<button class="btn btn-outline-dark" type="submit">{% trans "Sign Up" %}</button>
+	<button class="btn btn-primary" type="submit">Завершить регистрацию</button>
 
 </form>
 

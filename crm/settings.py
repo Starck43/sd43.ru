@@ -40,9 +40,7 @@ INSTALLED_APPS = [
 	'allauth',
 	'allauth.account',
 	'allauth.socialaccount',
-	'allauth.socialaccount.providers.vk',
-	'allauth.socialaccount.providers.odnoklassniki',
-	'allauth.socialaccount.providers.google',
+	'allauth.socialaccount.providers.yandex',
 	'exhibition',
 	'rating',
 	'blog',
@@ -139,20 +137,24 @@ AUTHENTICATION_BACKENDS = (
 	'allauth.account.auth_backends.AuthenticationBackend',
 )
 
-# Provider specific settings
+# Provider specific settings (только Яндекс ID)
+YANDEX_OAUTH_CLIENT_ID = env('YANDEX_OAUTH_CLIENT_ID', default='')
+YANDEX_OAUTH_CLIENT_SECRET = env('YANDEX_OAUTH_CLIENT_SECRET', default='')
+
 SOCIALACCOUNT_PROVIDERS = {
-	'google': {
-		'SCOPE': [
-			'profile',
-			'email',
-		],
-		'AUTH_PARAMS': {
-			'access_type': 'online',
-		}
+	'yandex': {
+		'SCOPE': ['login:info', 'login:email'],
+		**(
+			{
+				'APP': {
+					'client_id': YANDEX_OAUTH_CLIENT_ID,
+					'secret': YANDEX_OAUTH_CLIENT_SECRET,
+				}
+			}
+			if YANDEX_OAUTH_CLIENT_ID and YANDEX_OAUTH_CLIENT_SECRET
+			else {}
+		),
 	},
-	'odnoklassniki': {
-		'SCOPE': ['VALUABLE_ACCESS', 'LONG_ACCESS_TOKEN', 'GET_EMAIL'],
-	}
 }
 
 SITE_ID = 1
@@ -172,7 +174,8 @@ ACCOUNT_LOGIN_ON_PASSWORD_RESET = True
 # Социальные аккаунты
 SOCIALACCOUNT_QUERY_EMAIL = True
 SOCIALACCOUNT_EMAIL_VERIFICATION = "optional"
-SOCIALACCOUNT_AUTO_SIGNUP = True
+# Обязательно проводим первичную регистрацию через CustomSocialSignupForm с чекбоксом согласия на ПД (152-ФЗ)
+SOCIALACCOUNT_AUTO_SIGNUP = False
 
 # Перенаправления
 LOGIN_REDIRECT_URL = "/account/"
@@ -200,8 +203,16 @@ EMAIL_FROM = env('EMAIL_FROM', default='')
 DEFAULT_FROM_EMAIL = EMAIL_FROM or email_config.get('EMAIL_HOST_USER', 'webmaster@localhost')
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
-EMAIL_RECIPIENTS = env.list('EMAIL_RECIPIENTS', default=['saloon.as@gmail.com'])
+EMAIL_RECIPIENTS = env.list('EMAIL_RECIPIENTS', default=['artservice08@yandex.ru'])
 ADMINS = [('Starck', email) for email in EMAIL_RECIPIENTS]
+
+# Защита cookie (ст. 19 152-ФЗ); при локальном запуске по HTTP можно переопределить через .env
+_IS_HTTPS = DOMAIN_URL.startswith('https://')
+SESSION_COOKIE_SECURE = env.bool('SESSION_COOKIE_SECURE', default=(not DEBUG and _IS_HTTPS))
+CSRF_COOKIE_SECURE = env.bool('CSRF_COOKIE_SECURE', default=(not DEBUG and _IS_HTTPS))
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
 
 YANDEX_CAPTCHA_CLIENT_KEY = env('YANDEX_CAPTCHA_CLIENT_KEY', default='')
 YANDEX_CAPTCHA_SERVER_KEY = env('YANDEX_CAPTCHA_SERVER_KEY', default='')
@@ -252,6 +263,7 @@ JAZZMIN_SETTINGS = {
 		'exhibition.Gallery',
 		'exhibition.Events',
 		'exhibition.MetaSEO',
+		'exhibition.ConsentLog',
 		'rating',
 		'blog',
 		'ads',
