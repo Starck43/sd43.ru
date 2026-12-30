@@ -1,6 +1,6 @@
 from datetime import date
 
-from allauth.account.forms import SignupForm
+from allauth.account.forms import LoginForm, SignupForm
 from allauth.account.models import EmailAddress
 from allauth.socialaccount.forms import SignupForm as SocialSignupForm
 from crispy_forms.helper import FormHelper
@@ -807,6 +807,21 @@ class UsersListForm(forms.Form):
 
 	def __init__(self, *args, **kwargs):
 		super().__init__(*args, **kwargs)
+
+
+class AccountLoginForm(LoginForm):
+	"""Форма входа с понятными русскими подписями полей."""
+
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		if 'login' in self.fields:
+			self.fields['login'].label = 'Логин или e-mail'
+			self.fields['login'].widget.attrs['placeholder'] = 'Введите логин или e-mail'
+		if 'password' in self.fields:
+			self.fields['password'].label = 'Пароль'
+			self.fields['password'].widget.attrs['placeholder'] = 'Введите пароль'
+		if 'remember' in self.fields:
+			self.fields['remember'].label = 'Запомнить меня'
 
 
 class CustomSocialSignupForm(PrivacyConsentMixin, SocialSignupForm):

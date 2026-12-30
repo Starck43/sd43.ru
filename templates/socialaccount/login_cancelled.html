@@ -1,13 +1,19 @@
-{% extends "base.html" %}
-
+{% extends "account/auth_base.html" %}
 {% load i18n %}
 
-{% block page_title %}{% trans "Login Cancelled" %}{% endblock %}
+{% block auth_title %}Вход отменён{% endblock %}
+{% block auth_heading %}вход отменён{% endblock %}
 
-{% block content %}
+{% block auth_header %}
+    <div class="auth-header auth-header--centered">
+        <h2>Вход через внешний сервис отменён</h2>
+        <p class="auth-subtitle">Вы отменили авторизацию через Яндекс ID. Вы можете попробовать снова или войти по логину и паролю.</p>
+    </div>
+{% endblock %}
 
-{% url 'account_login' as login_url %}
-
-<p>{% blocktrans %}You decided to cancel logging in to our site using one of your existing accounts. If this was a mistake, please proceed to <a href="{{login_url}}">sign in</a>.{% endblocktrans %}</p>
-
+{% block auth_body %}
+    <div class="auth-actions auth-actions--stack">
+        <a class="btn btn-primary" href="{% url 'account_login' %}">Перейти ко входу</a>
+        <a class="btn btn-outline" href="/">На главную</a>
+    </div>
 {% endblock %}

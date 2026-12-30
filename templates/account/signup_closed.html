@@ -1,10 +1,19 @@
-{% extends "base.html" %}
+{% extends "account/auth_base.html" %}
 {% load i18n %}
 
-{% block page_title %}{% trans "Sign Up Closed" %}{% endblock %}
+{% block auth_title %}Регистрация закрыта{% endblock %}
+{% block auth_heading %}регистрация закрыта{% endblock %}
 
-{% block content %}
+{% block auth_header %}
+    <div class="auth-header auth-header--centered">
+        <h2>Регистрация временно закрыта</h2>
+        <p class="auth-subtitle">В данный момент создание новых аккаунтов недоступно.</p>
+    </div>
+{% endblock %}
 
-<p>{% trans "We are sorry, but the sign up is currently closed." %}</p>
-
-{% endblock content %}
+{% block auth_body %}
+    <div class="auth-actions auth-actions--stack">
+        <a class="btn btn-primary" href="{% url 'account_login' %}">Войти в существующий аккаунт</a>
+        <a class="btn btn-outline" href="/">На главную</a>
+    </div>
+{% endblock %}

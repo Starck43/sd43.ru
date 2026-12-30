@@ -5,7 +5,11 @@
 {% load account %}
 {% load thumbnail %}
 
-{% block page_title %}Личный кабинет{% endblock %}
+{% block title %}Личный кабинет {{ separator }} {{ main_title }}{% endblock title %}
+
+{% block site_title %}
+    <h1>Личный кабинет</h1>
+{% endblock site_title %}
 
 {% block styles %}
     {{ block.super }}
@@ -14,16 +18,20 @@
 
 {% block content %}
 
+    {% include "account/snippets/messages.html" %}
+
     {% user_display user as user_display %}
     <section class="p-2">
         <p>
             Вы вошли как <b>{{ user.first_name }} {{ user.last_name }} ({{ user_display }})</b><br/>
             E-mail: <b>{{ user.email|default:'<не указан>' }}</b>
         </p>
-        <p>
-            [<a class="mx-1" href="{% url 'account_logout' %}">{% trans 'Sign Out' %}</a>]
-            [<a class="mx-1" href="{% url 'account_email' %}">Сменить e-mail</a>]
-        </p>
+        <div class="account-nav-links">
+            <a class="btn btn-outline" href="{% url 'account_email' %}">Сменить e-mail</a>
+            <a class="btn btn-outline" href="{% url 'account_change_password' %}">Сменить пароль</a>
+            <a class="btn btn-outline" href="{% url 'socialaccount_connections' %}">Яндекс ID</a>
+            <a class="btn btn-cancel" href="{% url 'account_logout' %}">Выйти</a>
+        </div>
     </section>
 
     <section class="p-2 mt-2">

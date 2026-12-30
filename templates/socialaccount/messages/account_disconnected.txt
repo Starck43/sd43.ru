@@ -1,2 +1,1 @@
-{% load i18n %}
-{% blocktrans %}The social account has been disconnected.{% endblocktrans %}
+Аккаунт Яндекс ID отвязан от вашего профиля.

@@ -1,67 +1,723 @@
+@use "sass:color"
 @use "main/mixins"
 @use "main/vars" as *
 @use "main/form"
 @use "main/alert"
 
+// ============ ACCOUNT NOTICES (INLINE) ============
+.account-notices
+	display: flex
+	flex-direction: column
+	gap: 0.625rem
+	margin-bottom: 1.25rem
+
+.account-notice
+	padding: 0.75rem 1rem
+	border-radius: var(--border-radius)
+	border: 1px solid #dfd9ec
+	font-size: 0.92rem
+	line-height: 1.48
+
+	p:last-child
+		margin-bottom: 0
+
+	a
+		color: inherit
+		font-weight: 600
+		text-decoration: underline
+
+	&--warning
+		background-color: #fffaf0
+		border-color: #e8d3a0
+		color: #5c4308
+
+	&--success
+		background-color: #eff8f3
+		border-color: #badbc7
+		color: #0f5132
+
+	&--error
+		background-color: #fdf2f3
+		border-color: #ecc0c5
+		color: #7d1d26
+
+	&--info
+		background-color: $highlight-block-bg
+		border-color: #dfd9ec
+		color: $main-color
+
+// ============ MODERN AUTH CARD SHELL ============
+.auth-shell
+	display: flex
+	flex-direction: column
+	align-items: center
+	width: 100%
+	padding: 0.5rem 0 2.5rem
+
+.auth-card
+	width: 100%
+	max-width: 640px
+	margin: 0 auto
+	background-color: #fff
+	border: 1px solid #e3deee
+	border-radius: var(--border-radius)
+	padding: 1.35rem
+	box-shadow: 0 4px 20px rgba(22, 13, 50, 0.05)
+
+	+mixins.media-min(sm)
+		padding: 2rem 2.5rem
+
+	&--wide
+		max-width: 760px
+
+	[hidden]
+		display: none !important
+
+.auth-header
+	margin-bottom: 1.35rem
+
+	h2
+		margin: 0 0 0.35rem
+		font-size: 1.35rem
+		font-weight: 700
+		text-transform: none
+		color: $main-color
+		line-height: 1.25
+
+	&--centered
+		text-align: center
+
+.auth-subtitle
+	margin: 0
+	color: $light-text-color
+	font-size: 0.94rem
+	line-height: 1.5
+
+.auth-icon-badge
+	display: inline-flex
+	align-items: center
+	justify-content: center
+	width: 48px
+	height: 48px
+	margin-bottom: 0.85rem
+	border-radius: var(--border-radius)
+	background-color: $highlight-block-bg
+	border: 1px solid #dfd9ec
+	color: $main-color
+
+	svg
+		width: 24px
+		height: 24px
+
+	&--success
+		background-color: #eff8f3
+		border-color: #bee0cc
+		color: #198754
+
+	&--warning
+		background-color: #fffaf0
+		border-color: #ecd8a6
+		color: #c9820a
+
+	&--danger
+		background-color: #fdf2f3
+		border-color: #f1c4c9
+		color: #c92a37
+
+// ============ MODERN AUTH FORMS ============
+.auth-form
+	display: flex
+	flex-direction: column
+	gap: 1.05rem
+
+	&--split-names
+		+mixins.media-min(sm)
+			display: grid
+			grid-template-columns: 1fr 1fr
+			column-gap: 0.9rem
+			row-gap: 1.05rem
+
+			> *
+				grid-column: 1 / -1
+
+			> #div_id_first_name
+				grid-column: 1 / 2
+
+			> #div_id_last_name
+				grid-column: 2 / 3
+
+	// Override global fixed modal .alert for crispy-forms non-field error boxes
+	.alert
+		position: static
+		top: auto
+		left: auto
+		transform: none
+		opacity: 1
+		width: 100%
+		max-width: 100%
+		min-width: 0
+		margin: 0
+		padding: 0.75rem 1rem
+		font-size: 0.9rem
+		line-height: 1.45
+		border-radius: var(--border-radius)
+		z-index: auto
+
+		ul
+			margin: 0
+			padding-left: 1.15rem
+
+	.mb-3,
+	.form-group
+		margin-bottom: 0 !important
+
+	label:not(.form-check-label)
+		display: block
+		margin-bottom: 0.35rem
+		font-size: 0.875rem
+		font-weight: 600
+		text-transform: none
+		color: $main-color
+		line-height: 1.35
+
+	.asteriskField
+		color: #c92a37
+		margin-left: 0.15rem
+
+	.form-control,
+	input[type="text"],
+	input[type="email"],
+	input[type="password"],
+	input[type="url"],
+	select,
+	textarea
+		display: block
+		width: 100%
+		min-height: 44px
+		padding: 0.6rem 0.875rem
+		font-size: 1rem
+		line-height: 1.4
+		color: $text-color
+		background-color: #faf9fd
+		border: 1px solid #d4cee2
+		outline: none
+		border-radius: var(--border-radius)
+		transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease
+		box-sizing: border-box
+
+		&::placeholder
+			color: #8c869e
+			font-size: 0.92rem
+
+		&:hover
+			border-color: #a89ec4
+			background-color: #fff
+
+		&:focus
+			background-color: #fff
+			border-color: $main-color
+			box-shadow: 0 0 0 3px rgba(22, 13, 50, 0.1)
+			outline: none
+
+		&.is-invalid
+			background-color: #fff
+			border-color: #c92a37
+
+			&:focus
+				box-shadow: 0 0 0 3px rgba(201, 42, 55, 0.15)
+
+	// Native-style toggle switches (matching portfolio filters .form-switch)
+	.form-check
+		display: grid
+		grid-template-columns: auto 1fr
+		column-gap: 0.75rem
+		row-gap: 0.25rem
+		align-items: start
+		padding-left: 0
+		margin: 0.15rem 0
+
+		.form-check-input[type="checkbox"]
+			grid-column: 1
+			grid-row: 1
+			appearance: none
+			-webkit-appearance: none
+			float: none
+			width: 2.35rem
+			min-width: 2.35rem
+			height: 1.3rem
+			padding: 0
+			margin: 0.12rem 0 0
+			border: 1px solid #bcb4d1
+			border-radius: 2em
+			background-color: #f3f0fa
+			background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2.8' fill='%23787091'/%3e%3c/svg%3e")
+			background-repeat: no-repeat
+			background-position: left 2px center
+			background-size: 1.05rem 1.05rem
+			cursor: pointer
+			flex-shrink: 0
+			transition: background-position 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 160ms ease
+
+			&:hover
+				border-color: $main-color
+
+			&:checked
+				background-color: $main-color
+				border-color: $main-color
+				background-position: right 2px center
+				background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2.8' fill='%23ffffff'/%3e%3c/svg%3e")
+
+			&:focus-visible
+				border-color: $main-color
+				outline: 0
+				box-shadow: 0 0 0 3px rgba(22, 13, 50, 0.14)
+
+		.form-check-label
+			grid-column: 2
+			grid-row: 1
+			margin: 0
+			font-size: 0.92rem
+			font-weight: 400
+			text-transform: none
+			line-height: 1.48
+			color: $text-color
+			cursor: pointer
+
+			a
+				color: $main-color
+				font-weight: 600
+				text-decoration: underline
+
+		.form-text,
+		.help-block,
+		.invalid-feedback
+			grid-column: 2
+			margin-top: 0
+
+	.form-text,
+	.help-block
+		display: block
+		margin-top: 0.35rem
+		font-size: 0.84rem
+		line-height: 1.45
+		color: #656077
+
+		a
+			color: $link-color
+			font-weight: 500
+			text-decoration: none
+			border-bottom: 1px dotted currentColor
+
+			&:hover
+				color: $main-color
+				border-bottom-style: solid
+
+		ul
+			margin: 0.3rem 0 0
+			padding-left: 1.15rem
+
+	.invalid-feedback
+		display: block
+		margin-top: 0.3rem
+		font-size: 0.84rem
+		font-weight: 500
+		color: #c92a37
+
+.auth-actions
+	display: flex
+	flex-wrap: wrap
+	align-items: center
+	gap: 0.65rem
+	margin-top: 0.25rem
+
+	.btn
+		min-height: 44px
+		padding: 0.6rem 1.25rem
+		font-size: 0.94rem
+		font-weight: 600
+		border-radius: var(--border-radius)
+		text-decoration: none
+		cursor: pointer
+
+	&--stack
+		flex-direction: column
+		align-items: stretch
+
+		.btn
+			width: 100%
+
+	+mixins.media-max(sm)
+		flex-direction: column
+		align-items: stretch
+
+		.btn
+			width: 100%
+
+.btn-danger-solid
+	color: #fff !important
+	background-color: #c92a37
+	border: 1px solid #c92a37
+	border-radius: var(--border-radius)
+
+	&:hover,
+	&:focus-visible
+		color: #fff !important
+		background-color: #a61e29
+		border-color: #a61e29
+		box-shadow: 0 0 0 3px rgba(201, 42, 55, 0.14)
+
+.btn-danger-outline
+	color: #b82532
+	background-color: transparent
+	border: 1px solid #e3b3b8
+	border-radius: var(--border-radius)
+	transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease
+
+	&:hover,
+	&:focus-visible
+		color: #fff !important
+		background-color: #c92a37
+		border-color: #c92a37
+		box-shadow: none
+
+.auth-divider
+	display: flex
+	align-items: center
+	gap: 0.85rem
+	margin: 1.35rem 0 1.1rem
+	color: #7c7591
+	font-size: 0.84rem
+	text-transform: lowercase
+
+	&::before,
+	&::after
+		content: ""
+		flex: 1 1 0
+		height: 1px
+		background-color: #e8e3f2
+
+.auth-footer
+	margin-top: 1.4rem
+	padding-top: 1.1rem
+	border-top: 1px solid #ece8f5
+	display: flex
+	flex-direction: column
+	gap: 0.55rem
+	font-size: 0.9rem
+	color: $light-text-color
+
+	p
+		margin: 0
+
+	a
+		color: $main-color
+		font-weight: 600
+		text-decoration: none
+		border-bottom: 1px dotted $main-color
+
+		&:hover
+			border-bottom-style: solid
+
+.auth-privacy-note
+	font-size: 0.82rem
+	line-height: 1.45
+	color: #6b657d
+
+.auth-captcha-wrap
+	margin: 0.25rem 0
+	max-width: 100%
+	overflow-x: auto
+
+	.smart-captcha
+		min-height: 100px
+		max-width: 100%
+
+// ============ YANDEX ID & SOCIAL CONNECTIONS ============
 .socialaccount_providers
-	gap: 0.75rem
+	display: flex
+	flex-direction: column
+	gap: 0.65rem
 	margin: 0
 	padding: 0
 	list-style-type: none
 
+	li
+		width: 100%
+
 	.icon
-		width: 2rem
-		height: 2rem
+		width: 1.5rem
+		height: 1.5rem
 
 .socialaccount_provider_form
 	margin: 0
+	width: 100%
 
 .btn-yandex-id
 	display: inline-flex
 	align-items: center
-	gap: 0.625rem
-	padding: 0.55rem 1.15rem
+	justify-content: center
+	gap: 0.65rem
+	width: 100%
+	min-height: 46px
+	padding: 0.6rem 1.25rem
 	background-color: #000
 	color: #fff !important
 	border: 1px solid #000
 	border-radius: var(--border-radius)
 	font: inherit
-	font-weight: 500
+	font-size: 0.95rem
+	font-weight: 600
 	cursor: pointer
 	text-decoration: none !important
-	transition: background-color 150ms ease, transform 150ms ease
+	transition: background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease
 
 	&:hover,
 	&:focus-visible
 		background-color: #222
 		color: #fff !important
 		transform: translateY(-1px)
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14)
 
 	.icon.yandex
 		width: 1.5rem
 		height: 1.5rem
 		flex-shrink: 0
 
-.login-privacy-note
-	font-size: 0.875rem
-	line-height: 1.45
+.connections-list,
+.email-list
+	display: flex
+	flex-direction: column
+	gap: 0.65rem
 
-	a
-		text-decoration: underline
+.connection-row
+	display: flex
+	align-items: center
+	justify-content: space-between
+	flex-wrap: wrap
+	gap: 0.75rem 1rem
+	padding: 0.9rem 1rem
+	border: 1px solid #dfd9ec
+	border-radius: var(--border-radius)
+	background-color: #faf9fd
 
-.login-link-block
-	input
-		max-width: 600px
+	&__info
+		display: flex
+		align-items: center
+		gap: 0.75rem
+		min-width: 0
+		flex: 1 1 auto
+
+	&__icon
+		width: 34px
+		height: 34px
+		flex-shrink: 0
+		display: inline-flex
+		align-items: center
+		justify-content: center
+
+		svg
+			width: 34px
+			height: 34px
+
+	&__meta
+		display: flex
+		flex-direction: column
+		gap: 0.15rem
+		min-width: 0
+
+	&__title
+		display: flex
+		align-items: center
+		flex-wrap: wrap
+		gap: 0.45rem
+		font-weight: 700
+		font-size: 0.96rem
+		color: $main-color
+		text-transform: none
+
+	&__account
+		font-size: 0.88rem
+		color: $light-text-color
+		word-break: break-word
+
+	&__action
+		margin: 0
+		flex-shrink: 0
+
+		.btn
+			min-height: 36px
+			padding: 0.4rem 0.9rem
+			font-size: 0.86rem
+			font-weight: 600
+
+	+mixins.media-max(sm)
+		flex-direction: column
+		align-items: stretch
+
+		&__action .btn
+			width: 100%
+
+.email-card-item
+	display: flex
+	align-items: center
+	flex-wrap: wrap
+	gap: 0.75rem
+	padding: 0.85rem 1rem
+	border: 1px solid #dfd9ec
+	border-radius: var(--border-radius)
+	background-color: #faf9fd
+	text-transform: none
+	cursor: pointer
+	transition: border-color 150ms ease, background-color 150ms ease
+
+	&:hover
+		border-color: $main-color
+		background-color: #fff
+
+	&:has(input:checked)
+		border-color: $main-color
+		background-color: #f4f0fa
+
+	input[type="radio"]
+		appearance: none
+		-webkit-appearance: none
+		width: 1.15rem
+		height: 1.15rem
+		min-width: 1.15rem
+		padding: 0
+		margin: 0
+		border: 1.5px solid #aba2c4
+		border-radius: 50%
+		background-color: #fff
+		flex-shrink: 0
+		cursor: pointer
+		transition: border-color 150ms ease, border-width 150ms ease
+
+		&:checked
+			border-color: $main-color
+			border-width: 5px
+			background-color: #fff
+
+		&:focus-visible
+			outline: 0
+			box-shadow: 0 0 0 3px rgba(22, 13, 50, 0.14)
+
+.email-address-text
+	font-weight: 600
+	text-transform: none
+	color: $main-color
+	word-break: break-word
+
+.email-badges
+	display: inline-flex
+	flex-wrap: wrap
+	gap: 0.35rem
+	margin-left: auto
+
+.email-badge
+	display: inline-flex
+	align-items: center
+	padding: 0.16rem 0.55rem
+	font-size: 0.76rem
+	font-weight: 600
+	text-transform: none
+	border-radius: var(--border-radius)
+	line-height: 1.35
+
+	&--verified
+		background-color: #e4f4eb
+		color: #0f5132
+
+	&--unverified
+		background-color: #fff3d6
+		color: #7c5206
+
+	&--primary
+		background-color: $main-color
+		color: #fff
+
+.auth-section-divider
+	margin: 1.5rem 0
+	border: 0
+	border-top: 1px solid #ece8f5
+
+.auth-section-title
+	margin: 0 0 0.75rem
+	font-size: 1.05rem
+	font-weight: 700
+	text-transform: none
+	color: $main-color
+
+// ============ VERIFICATION STEPS & LISTS ============
+.auth-steps
+	display: flex
+	flex-direction: column
+	gap: 0.75rem
+	margin: 1.25rem 0
+
+.auth-step
+	display: flex
+	align-items: flex-start
+	gap: 0.9rem
+	padding: 1rem 1.1rem
+	border: 1px solid #dfd9ec
+	border-radius: var(--border-radius)
+	background-color: #fff
+
+	&--active
+		border-color: $main-color
+		background-color: $highlight-block-bg
+
+	&__num
+		display: inline-flex
+		align-items: center
+		justify-content: center
+		width: 30px
+		height: 30px
+		flex-shrink: 0
+		border-radius: var(--border-radius)
+		background-color: $main-color
+		color: #fff
+		font-weight: 700
+		font-size: 0.9rem
+
+	&__body
+		flex: 1 1 auto
+		min-width: 0
+
+		h3
+			margin: 0 0 0.25rem
+			font-size: 1rem
+			font-weight: 700
+			color: $main-color
+
+		p
+			margin: 0
+			font-size: 0.9rem
+			line-height: 1.45
+			color: $light-text-color
+
+.auth-list
+	margin: 0.75rem 0 1.25rem
+	padding-left: 1.25rem
+	display: flex
+	flex-direction: column
+	gap: 0.45rem
+	font-size: 0.92rem
+	line-height: 1.5
+	color: $text-color
+
+// ============ CABINET / PROFILE SECTIONS ============
+.account-nav-links
+	display: flex
+	flex-wrap: wrap
+	gap: 0.5rem
+	margin-top: 0.75rem
 
 	.btn
-		margin-top: 1rem
-
-.account-form .alert
-	opacity: 1
-
-.account-form .form-group
-	label:not(:last-child)
-		display: none
+		padding: 0.4rem 0.85rem
+		font-size: 0.88rem
+		text-decoration: none
 
 .account-grid
 	display: grid
@@ -149,4 +805,4 @@
 		font-style: italic
 
 .invalid-feedback
-	color: red
+	color: #c92a37

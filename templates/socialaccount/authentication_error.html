@@ -1,10 +1,26 @@
-{% extends "base.html" %}
-
+{% extends "account/auth_base.html" %}
 {% load i18n %}
 
-{% block page_title %}{% trans "Social Network Login Failure" %}{% endblock %}
+{% block auth_title %}Ошибка входа{% endblock %}
+{% block auth_heading %}ошибка входа{% endblock %}
 
-{% block content %}
+{% block auth_header %}
+    <div class="auth-header auth-header--centered">
+        <div class="auth-icon-badge auth-icon-badge--danger" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="15" y1="9" x2="9" y2="15"/>
+                <line x1="9" y1="9" x2="15" y2="15"/>
+            </svg>
+        </div>
+        <h2>Не удалось выполнить вход</h2>
+        <p class="auth-subtitle">Произошла ошибка при авторизации через Яндекс ID. Попробуйте ещё раз или войдите по логину и паролю.</p>
+    </div>
+{% endblock %}
 
-<p>{% trans "An error occurred while attempting to login via your social network account." %}</p>
+{% block auth_body %}
+    <div class="auth-actions auth-actions--stack">
+        <a class="btn btn-primary" href="{% url 'account_login' %}">Попробовать снова</a>
+        <a class="btn btn-outline" href="/">На главную</a>
+    </div>
 {% endblock %}

@@ -1,37 +1,37 @@
-{% extends "account/base.html" %}
-{% load i18n %}
-{% load crispy_forms_tags %}
+{% extends "account/auth_base.html" %}
+{% load i18n crispy_forms_tags %}
 
+{% block auth_title %}Удаление аккаунта{% endblock %}
+{% block auth_heading %}удаление аккаунта{% endblock %}
+{% block auth_card_modifier %} auth-card--wide{% endblock %}
 
-{% block page_title %}Удаление аккаунта{% endblock %}
+{% block auth_header %}
+    <div class="auth-header">
+        <h2>Удаление аккаунта и отзыв согласия</h2>
+        <p class="auth-subtitle">
+            В соответствии с <a href="{% url 'exhibition:privacy-url' %}" target="_blank" rel="noopener">Политикой обработки персональных данных</a> (п. 6.1) вы можете в любой момент отозвать согласие и удалить свой аккаунт.
+        </p>
+    </div>
+{% endblock %}
 
-{% block content %}
+{% block auth_body %}
+    <div class="account-notice account-notice--warning mb-3">
+        После подтверждения действие нельзя отменить самостоятельно.
+    </div>
 
-    <h1>Удаление аккаунта и отзыв согласия</h1>
-    <p>
-        В соответствии с <a href="{% url 'exhibition:privacy-url' %}" target="_blank" rel="noopener">Политикой
-        в отношении обработки персональных данных</a> (п. 6.1) вы можете в любой момент отозвать согласие
-        на обработку персональных данных и удалить свой аккаунт.
-    </p>
-    <p>
-        После подтверждения:
-    </p>
-    <ul>
-        <li>вход в аккаунт будет немедленно заблокирован, а привязка к внешним сервисам авторизации (Яндекс ID) удалена;</li>
-        <li>ваши прямые контактные данные в профиле (телефон, e-mail, адрес, ссылки на соцсети) будут очищены, а публикация персональной страницы дизайнера (при наличии) — приостановлена;</li>
-        <li>Оператору будет автоматически направлено уведомление для прекращения обработки и уничтожения (обезличивания) остальных данных в срок до 30 дней в соответствии со ст. 21 Федерального закона № 152-ФЗ.</li>
+    <ul class="auth-list">
+        <li>Вход в аккаунт будет немедленно заблокирован, а привязка к внешним сервисам авторизации (Яндекс ID) удалена.</li>
+        <li>Прямые контактные данные профиля (телефон, e-mail, адрес, ссылки на соцсети) будут очищены, а публикация персональной страницы дизайнера — приостановлена.</li>
+        <li>Оператору будет автоматически направлено уведомление для прекращения обработки и уничтожения остальных данных в срок до 30 дней (ст. 21 ФЗ № 152-ФЗ).</li>
     </ul>
 
-    <form method="post" action="{% url 'exhibition:deactivate-user' %}">
-
+    <form class="auth-form" method="post" action="{% url 'exhibition:deactivate-user' %}">
         {% csrf_token %}
         {{ form|crispy }}
 
-        <div class="d-flex gap-2 mb-2">
-            <button class="btn btn-danger" type="submit">Удалить аккаунт</button>
-            <a href="{% url 'exhibition:account-url' %}" class="btn btn-outline-primary">Вернуться в личный кабинет</a>
+        <div class="auth-actions">
+            <button class="btn btn-danger-solid" type="submit">Удалить аккаунт</button>
+            <a href="{% url 'exhibition:account-url' %}" class="btn btn-outline">Вернуться в личный кабинет</a>
         </div>
-
     </form>
-
-{% endblock content %}
+{% endblock %}

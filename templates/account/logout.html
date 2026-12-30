@@ -1,21 +1,26 @@
-{% extends "base.html" %}
+{% extends "account/auth_base.html" %}
 {% load i18n %}
 
-{% block page_title %}{% trans "Sign Out" %}{% endblock %}
+{% block auth_title %}Выход{% endblock %}
+{% block auth_heading %}выход из аккаунта{% endblock %}
 
-{% block content %}
+{% block auth_header %}
+    <div class="auth-header">
+        <h2>Выйти из личного кабинета?</h2>
+        <p class="auth-subtitle">Вы сможете вернуться в свой аккаунт в любой момент по паролю или через Яндекс ID.</p>
+    </div>
+{% endblock %}
 
-<p>{% trans 'Are you sure you want to sign out?' %}</p>
+{% block auth_body %}
+    <form class="auth-form" method="post" action="{% url 'account_logout' %}">
+        {% csrf_token %}
+        {% if redirect_field_value %}
+            <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}"/>
+        {% endif %}
 
-<form method="post" action="{% url 'account_logout' %}">
-
-	{% csrf_token %}
-	{% if redirect_field_value %}
-	<input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}"/>
-	{% endif %}
-	<button class="btn btn-outline-dark" type="submit">{% trans 'Sign Out' %}</button>
- 	<a href="{{request.META.HTTP_REFERER}}" class="btn btn-outline-primary">Вернуться</a>
-
-</form>
-
-{% endblock content %}
+        <div class="auth-actions">
+            <button class="btn btn-primary" type="submit">Выйти</button>
+            <a href="{{ request.META.HTTP_REFERER|default:'/account/' }}" class="btn btn-outline">Вернуться</a>
+        </div>
+    </form>
+{% endblock %}

@@ -1,28 +1,37 @@
-{% extends "base.html" %}
+{% extends "account/auth_base.html" %}
 {% load crispy_forms_tags %}
 {% load i18n %}
 
-{% block page_title %}Завершение регистрации{% endblock %}
+{% block auth_title %}Завершение регистрации{% endblock %}
+{% block auth_heading %}завершение регистрации{% endblock %}
 
-{% block content %}
+{% block auth_header %}
+    <div class="auth-header">
+        <h2>Почти готово</h2>
+        <p class="auth-subtitle">
+            Вы входите через <strong>{% if account.get_provider.id == "yandex" %}Яндекс ID{% else %}{{ account.get_provider.name }}{% endif %}</strong>.
+            Проверьте данные и подтвердите согласие на обработку персональных данных.
+        </p>
+    </div>
+{% endblock %}
 
-<p>
-	Вы входите с помощью <b>{% if account.get_provider.id == "yandex" %}Яндекс ID{% else %}{{ account.get_provider.name }}{% endif %}</b>.
-	Для завершения регистрации на сайте «Сфера Дизайна» проверьте данные и подтвердите согласие на обработку персональных данных:
-</p>
+{% block auth_body %}
+    <form class="auth-form auth-form--split-names signup" id="signup_form" method="post" action="{% url 'socialaccount_signup' %}">
+        {% csrf_token %}
+        {{ form|crispy }}
 
-<form class="signup" id="signup_form" method="post" action="{% url 'socialaccount_signup' %}">
+        {% if redirect_field_value %}
+            <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}"/>
+        {% endif %}
 
-	{% csrf_token %}
+        <div class="auth-actions auth-actions--stack">
+            <button class="btn btn-primary" type="submit">Завершить регистрацию</button>
+        </div>
+    </form>
+{% endblock %}
 
-	{{ form|crispy }}
-
-	{% if redirect_field_value %}
-	<input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}" />
-	{% endif %}
-
-	<button class="btn btn-primary" type="submit">Завершить регистрацию</button>
-
-</form>
-
+{% block auth_footer %}
+    <div class="auth-footer">
+        <p>Уже есть аккаунт на сайте? <a href="{% url 'account_login' %}">Войти по паролю</a></p>
+    </div>
 {% endblock %}

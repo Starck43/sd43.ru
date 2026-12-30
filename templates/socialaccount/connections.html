@@ -1,55 +1,72 @@
-{% extends "base.html" %}
+{% extends "account/auth_base.html" %}
+{% load i18n socialaccount %}
 
-{% load i18n %}
+{% block auth_title %}Привязка Яндекс ID{% endblock %}
+{% block auth_heading %}привязка яндекс id{% endblock %}
+{% block auth_card_modifier %} auth-card--wide{% endblock %}
 
-{% block page_title %}{% trans "Account Connections" %}{% endblock %}
+{% block auth_header %}
+    <div class="auth-header">
+        <h2>Привязанные аккаунты</h2>
+        <p class="auth-subtitle">Подключите Яндекс ID, чтобы входить в личный кабинет в один клик.</p>
+    </div>
+{% endblock %}
 
-{% block content %}
+{% block auth_body %}
+    {% if form.non_field_errors %}
+        <div class="account-notice account-notice--error mb-3">{{ form.non_field_errors }}</div>
+    {% endif %}
 
-{% if form.accounts %}
-<p>{% blocktrans %}You can sign in to your account using any of the following third party accounts:{% endblocktrans %}</p>
+    {% if form.accounts %}
+        <div class="connections-list">
+            {% for base_account in form.accounts %}
+                {% with base_account.get_provider_account as account %}
+                    <div class="connection-row">
+                        <div class="connection-row__info">
+                            {% if base_account.provider == "yandex" %}
+                                <span class="connection-row__icon" aria-hidden="true">
+                                    <svg viewBox="0 0 44 44">
+                                        <circle cx="22" cy="22" r="22" fill="#FC3F1D"/>
+                                        <path d="M24.75 33h3.75V11h-5.4c-5.44 0-8.28 2.8-8.28 6.94 0 3.4 1.63 5.26 4.55 7.26L14.3 33h4.1l5.55-8.52-1.85-1.26c-2.25-1.54-3.36-2.74-3.36-5.46 0-2.34 1.63-3.92 4.74-3.92h1.27V33z" fill="#FFFFFF"/>
+                                    </svg>
+                                </span>
+                            {% endif %}
+                            <div class="connection-row__meta">
+                                <span class="connection-row__title">
+                                    {% if base_account.provider == "yandex" %}Яндекс ID{% else %}{{ account.get_brand.name }}{% endif %}
+                                    <span class="email-badge email-badge--verified">Подключён</span>
+                                </span>
+                                <span class="connection-row__account">{{ account }}</span>
+                            </div>
+                        </div>
 
-<form method="post" action="{% url 'socialaccount_connections' %}">
+                        <form method="post" action="{% url 'socialaccount_connections' %}" class="connection-row__action">
+                            {% csrf_token %}
+                            <input type="hidden" name="account" value="{{ base_account.id }}"/>
+                            <button class="btn btn-danger-outline" type="submit">Отвязать</button>
+                        </form>
+                    </div>
+                {% endwith %}
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="account-notice account-notice--info">
+            К вашему профилю пока не привязан Яндекс ID.
+        </div>
+    {% endif %}
 
-	{% csrf_token %}
+    <hr class="auth-section-divider">
 
-	<fieldset>
-		{% if form.non_field_errors %}
-		<div id="errorMsg">{{ form.non_field_errors }}</div>
-		{% endif %}
+    <h3 class="auth-section-title">{% if form.accounts %}Привязать другой аккаунт{% else %}Подключить способ входа{% endif %}</h3>
+    <ul class="socialaccount_providers">
+        {% include "socialaccount/snippets/provider_list.html" with process="connect" %}
+    </ul>
 
-		{% for base_account in form.accounts %}
-		{% with base_account.get_provider_account as account %}
-		<div>
-			<label for="id_account_{{ base_account.id }}">
-				<input id="id_account_{{ base_account.id }}" type="radio" name="account" value="{{ base_account.id }}"/>
-				<span class="socialaccount_provider {{ base_account.provider }} {{ account.get_brand.id }} d-block">{{account.get_brand.name}}</span>
-				{{ account }}
-			</label>
-		</div>
-		{% endwith %}
-		{% endfor %}
+    {% include "socialaccount/snippets/login_extra.html" %}
+{% endblock %}
 
-		<div>
-			<button class="btn btn-outline-dark" type="submit">{% trans 'Remove' %}</button>
-		</div>
-
-	</fieldset>
-
-</form>
-
-{% else %}
-
-<p>{% trans 'You currently have no social network accounts connected to this account.' %}</p>
-
-{% endif %}
-
-<h2>{% trans 'Add a 3rd Party Account' %}</h2>
-
-<ul class="socialaccount_providers d-flex">
-	{% include "socialaccount/snippets/provider_list.html" with process="connect" %}
-</ul>
-
-{% include "socialaccount/snippets/login_extra.html" %}
-
+{% block auth_footer %}
+    <div class="auth-footer">
+        <p><a href="{% url 'exhibition:account-url' %}">&larr; Вернуться в личный кабинет</a></p>
+    </div>
 {% endblock %}

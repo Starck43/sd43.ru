@@ -614,3 +614,212 @@ class AdminWidgetAndInlineTests(TestCase):
         designer_change = self.client.get(f'/admin/designers/designer/{designer.pk}/change/', secure=True)
         self.assertEqual(designer_change.status_code, 200)
         self.assertNotContains(designer_change, 'designers.min.js')
+
+
+@override_settings(
+    CACHES=LOCMEM_CACHE,
+    DISABLE_CAPTCHA_IN_DEBUG=True,
+    SOCIALACCOUNT_PROVIDERS={
+        'yandex': {
+            'SCOPE': ['login:info', 'login:email'],
+            'EMAIL_AUTHENTICATION': True,
+            'APP': {'client_id': 'test-yandex-id', 'secret': 'test-yandex-secret'},
+        }
+    },
+)
+class YandexEmailAuthTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def _run_yandex_login(self, email: str, uid: str = 'ya-uid-1', verified: bool = True):
+        from django.contrib.messages.storage.fallback import FallbackStorage
+        from django.contrib.sessions.middleware import SessionMiddleware
+        from django.test import RequestFactory
+        from allauth.account.models import EmailAddress
+        from allauth.core.context import request_context
+        from allauth.socialaccount.adapter import get_adapter
+        from allauth.socialaccount.internal.flows.login import complete_login
+        from allauth.socialaccount.models import SocialAccount, SocialLogin
+
+        rf = RequestFactory()
+        request = rf.get('/accounts/yandex/login/callback/')
+        SessionMiddleware(lambda r: None).process_request(request)
+        request.session.save()
+        setattr(request, '_messages', FallbackStorage(request))
+        from django.contrib.auth.models import AnonymousUser
+        request.user = AnonymousUser()
+
+        adapter = get_adapter()
+        provider = adapter.get_provider(request, 'yandex')
+        with request_context(request):
+            sociallogin = provider.sociallogin_from_response(
+                request,
+                {
+                    'id': uid,
+                    'default_email': email,
+                    'first_name': 'Тест',
+                    'last_name': 'Яндекс',
+                    'display_name': f'ya_{uid}',
+                },
+            )
+            if not verified:
+                for addr in sociallogin.email_addresses:
+                    addr.verified = False
+            sociallogin.state = {'process': 'login'}
+            response = complete_login(request, sociallogin)
+        msgs = [str(m) for m in request._messages]
+        return response, request, msgs
+
+    def test_verified_regular_user_auto_authenticates_and_connects_keeping_password(self):
+        from allauth.account.models import EmailAddress
+        from allauth.socialaccount.models import SocialAccount
+
+        user = User.objects.create_user(
+            username='designer_verified',
+            email='verified@yandex.ru',
+            password='keep-this-password',
+        )
+        EmailAddress.objects.create(user=user, email='verified@yandex.ru', verified=True, primary=True)
+
+        response, request, _ = self._run_yandex_login('verified@yandex.ru', uid='ya-101')
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, '/account/')
+        self.assertTrue(request.user.is_authenticated)
+        self.assertEqual(request.user.pk, user.pk)
+
+        user.refresh_from_db()
+        self.assertTrue(user.check_password('keep-this-password'))
+        self.assertTrue(SocialAccount.objects.filter(user=user, provider='yandex', uid='ya-101').exists())
+
+    def test_staff_user_is_not_auto_authenticated_by_email(self):
+        from allauth.account.models import EmailAddress
+        from allauth.socialaccount.models import SocialAccount
+
+        staff = User.objects.create_superuser(
+            username='admin_yandex',
+            email='admin@yandex.ru',
+            password='admin-secret-password',
+        )
+        EmailAddress.objects.create(user=staff, email='admin@yandex.ru', verified=True, primary=True)
+
+        from urllib.parse import urlencode
+        response, request, msgs = self._run_yandex_login('admin@yandex.ru', uid='ya-staff-1')
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            response.url,
+            f"{reverse('account_login')}?{urlencode({'next': reverse('socialaccount_connections')})}",
+        )
+        self.assertFalse(request.user.is_authenticated)
+        self.assertTrue(any('уже зарегистрирован' in m for m in msgs))
+
+        staff.refresh_from_db()
+        self.assertTrue(staff.check_password('admin-secret-password'))
+        self.assertFalse(SocialAccount.objects.filter(user=staff).exists())
+
+    def test_legacy_user_without_verified_email_redirects_without_wiping_password(self):
+        from allauth.account.models import EmailAddress
+        from allauth.socialaccount.models import SocialAccount
+
+        legacy = User.objects.create_user(
+            username='legacy_user',
+            email='legacy@yandex.ru',
+            password='legacy-password',
+        )
+        response, request, msgs = self._run_yandex_login('legacy@yandex.ru', uid='ya-legacy-1')
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/accounts/login/', response.url)
+        self.assertFalse(request.user.is_authenticated)
+        self.assertTrue(any('уже зарегистрирован' in m for m in msgs))
+        legacy.refresh_from_db()
+        self.assertTrue(legacy.check_password('legacy-password'))
+        self.assertFalse(SocialAccount.objects.filter(user=legacy).exists())
+
+        unverified = User.objects.create_user(
+            username='unverified_user',
+            email='unverified@yandex.ru',
+            password='unverified-password',
+        )
+        EmailAddress.objects.create(user=unverified, email='unverified@yandex.ru', verified=False, primary=True)
+        response2, request2, msgs2 = self._run_yandex_login('unverified@yandex.ru', uid='ya-unver-1')
+        self.assertEqual(response2.status_code, 302)
+        self.assertIn('/accounts/login/', response2.url)
+        self.assertFalse(request2.user.is_authenticated)
+        unverified.refresh_from_db()
+        self.assertTrue(unverified.check_password('unverified-password'))
+
+    def test_brand_new_user_goes_to_social_signup_for_152fz_consent(self):
+        response, request, _ = self._run_yandex_login('brandnew@yandex.ru', uid='ya-new-1')
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse('socialaccount_signup'))
+        self.assertFalse(request.user.is_authenticated)
+
+    def test_inactive_user_redirects_with_error_message(self):
+        User.objects.create_user(
+            username='deactivated_user',
+            email='deactivated@yandex.ru',
+            password='old-password',
+            is_active=False,
+        )
+        response, request, msgs = self._run_yandex_login('deactivated@yandex.ru', uid='ya-dead-1')
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse('account_login'))
+        self.assertFalse(request.user.is_authenticated)
+        self.assertTrue(any('деактивирован' in m for m in msgs))
+
+    def test_already_connected_staff_logs_in_and_connections_page_renders_russian(self):
+        from allauth.socialaccount.models import SocialAccount
+
+        staff = User.objects.create_superuser(
+            username='linked_staff',
+            email='linked-staff@yandex.ru',
+            password='staff-password',
+        )
+        SocialAccount.objects.create(user=staff, provider='yandex', uid='ya-linked-staff')
+
+        response, request, _ = self._run_yandex_login('linked-staff@yandex.ru', uid='ya-linked-staff')
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, '/account/')
+        self.assertTrue(request.user.is_authenticated)
+        self.assertEqual(request.user.pk, staff.pk)
+
+        self.client.force_login(staff)
+        conn_resp = self.client.get(reverse('socialaccount_connections'), secure=True)
+        self.assertEqual(conn_resp.status_code, 200)
+        self.assertContains(conn_resp, 'Привязанные аккаунты')
+        self.assertContains(conn_resp, 'Привязать Яндекс ID')
+        self.assertContains(conn_resp, 'Отвязать')
+
+    def test_all_auth_and_account_pages_render_cleanly(self):
+        # Public auth pages
+        for url_name in (
+            'account_login',
+            'account_signup',
+            'account_reset_password',
+            'account_reset_password_done',
+            'account_inactive',
+        ):
+            resp = self.client.get(reverse(url_name), secure=True)
+            self.assertEqual(resp.status_code, 200, f'{url_name} returned {resp.status_code}')
+            self.assertContains(resp, 'auth-card')
+
+        # Authenticated pages (regular user with password)
+        user = User.objects.create_user(username='ui_check', email='ui@example.com', password='user-pass-123')
+        self.client.force_login(user)
+        for url_name in (
+            'account_change_password',
+            'account_email',
+            'socialaccount_connections',
+            'exhibition:deactivate-user',
+        ):
+            resp = self.client.get(reverse(url_name), secure=True)
+            self.assertEqual(resp.status_code, 200, f'{url_name} returned {resp.status_code}')
+            self.assertContains(resp, 'auth-card')
+
+        # User without password -> password_set renders cleanly (regression for form.as_p|crispy)
+        no_pw_user = User.objects.create_user(username='no_pw_ui', email='nopw@example.com', password=None)
+        no_pw_user.set_unusable_password()
+        no_pw_user.save()
+        self.client.force_login(no_pw_user)
+        set_pw_resp = self.client.get(reverse('account_set_password'), secure=True)
+        self.assertEqual(set_pw_resp.status_code, 200)
+        self.assertContains(set_pw_resp, 'Установить пароль')

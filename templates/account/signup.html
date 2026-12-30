@@ -1,43 +1,44 @@
-{% extends "account/base.html" %}
+{% extends "account/auth_base.html" %}
 {% load crispy_forms_tags %}
-{% load i18n %}
+{% load i18n socialaccount %}
 
-{% block page_title %}{% trans "Sign Up" %}{% endblock %}
+{% block auth_title %}Регистрация{% endblock %}
+{% block auth_heading %}регистрация{% endblock %}
 
 {% block styles %}
     {{ block.super }}
-    <script src="https://smartcaptcha.yandexcloud.net/captcha.js" async defer></script>
-    <style>
-		.smart-captcha {
-			min-height: 100px;
-			margin: 20px 0;
-			max-width: max-content;
-		}
-    </style>
+    {% if not DISABLE_CAPTCHA_IN_DEBUG and YANDEX_CAPTCHA_CLIENT_KEY %}
+        <script src="https://smartcaptcha.yandexcloud.net/captcha.js" async defer></script>
+    {% endif %}
 {% endblock styles %}
 
-{% block content %}
-    <p>Если Вы уже регистрировались ранее, то перейдите по <a href="{{ login_url }}">ссылке</a>.</p>
+{% block auth_header %}
+    <div class="auth-header">
+        <h2>Создание аккаунта</h2>
+        <p class="auth-subtitle">Заполните данные для доступа к личному кабинету участника или гостя выставки.</p>
+    </div>
+{% endblock %}
 
-    <form class="account-form signup" id="signup_form" method="post" action="{% url 'account_signup' %}">
+{% block auth_body %}
+    <form class="auth-form auth-form--split-names signup" id="signup_form" method="post" action="{% url 'account_signup' %}">
         {% csrf_token %}
         {{ form|crispy }}
 
         {% if not DISABLE_CAPTCHA_IN_DEBUG and YANDEX_CAPTCHA_CLIENT_KEY %}
-            <!-- Контейнер для капчи -->
-            <div
-                    id="captcha-container"
-                    class="smart-captcha"
-                    data-sitekey="{{ YANDEX_CAPTCHA_CLIENT_KEY }}"
-                    data-hl="ru"
-                    data-callback="callback"
-                    data-expired-callback="expiredCallback"
-                    data-challenge-page="true"
-            ></div>
+            <div class="auth-captcha-wrap">
+                <div
+                        id="captcha-container"
+                        class="smart-captcha"
+                        data-sitekey="{{ YANDEX_CAPTCHA_CLIENT_KEY }}"
+                        data-hl="ru"
+                        data-callback="callback"
+                        data-expired-callback="expiredCallback"
+                        data-challenge-page="true"
+                ></div>
+            </div>
 
             <script>
                 function callback(token) {
-                    // Находим существующее поле из формы
                     const tokenField = document.getElementById('id_smart_token');
                     if (tokenField) {
                         tokenField.value = token;
@@ -59,9 +60,26 @@
             <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}"/>
         {% endif %}
 
-        <button class="btn btn-primary" type="submit" id="submit-btn"
-                {% if not DISABLE_CAPTCHA_IN_DEBUG and YANDEX_CAPTCHA_CLIENT_KEY %}disabled{% endif %}>
-            {% trans "Sign Up" %}
-        </button>
+        <div class="auth-actions auth-actions--stack">
+            <button class="btn btn-primary" type="submit" id="submit-btn"
+                    {% if not DISABLE_CAPTCHA_IN_DEBUG and YANDEX_CAPTCHA_CLIENT_KEY %}disabled{% endif %}>
+                Зарегистрироваться
+            </button>
+        </div>
     </form>
-{% endblock content %}
+
+    {% get_providers as socialaccount_providers %}
+    {% if socialaccount_providers %}
+        <div class="auth-divider">или</div>
+
+        <ol class="socialaccount_providers">
+            {% include "socialaccount/snippets/provider_list.html" with process="login" %}
+        </ol>
+    {% endif %}
+{% endblock %}
+
+{% block auth_footer %}
+    <div class="auth-footer">
+        <p>Уже зарегистрированы? <a href="{{ login_url }}">Войти в личный кабинет</a></p>
+    </div>
+{% endblock %}

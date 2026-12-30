@@ -1,5 +1,5 @@
-{% load i18n %}
-{% load account %}
-
+{% load i18n account %}
 {% user_display user as user_display %}
-<p><strong>{% trans "Note" %}:</strong> {% blocktrans %}you are already logged in as {{ user_display }}.{% endblocktrans %}</p>
+<div class="account-notice account-notice--info mb-3">
+    Вы уже вошли в систему как <strong>{{ user_display }}</strong>.
+</div>

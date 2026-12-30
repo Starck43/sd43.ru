@@ -144,6 +144,7 @@ YANDEX_OAUTH_CLIENT_SECRET = env('YANDEX_OAUTH_CLIENT_SECRET', default='')
 SOCIALACCOUNT_PROVIDERS = {
 	'yandex': {
 		'SCOPE': ['login:info', 'login:email'],
+		'EMAIL_AUTHENTICATION': True,
 		**(
 			{
 				'APP': {
@@ -174,6 +175,9 @@ ACCOUNT_LOGIN_ON_PASSWORD_RESET = True
 # Социальные аккаунты
 SOCIALACCOUNT_QUERY_EMAIL = True
 SOCIALACCOUNT_EMAIL_VERIFICATION = "optional"
+# Авто-привязка разрешена только для подтверждённых обычных аккаунтов в CustomSocialAccountAdapter
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = False
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
 # Обязательно проводим первичную регистрацию через CustomSocialSignupForm с чекбоксом согласия на ПД (152-ФЗ)
 SOCIALACCOUNT_AUTO_SIGNUP = False
 
@@ -183,7 +187,9 @@ ACCOUNT_LOGOUT_ON_GET = True  # Можно оставить, но есть ри�
 
 # Адаптеры и формы
 ACCOUNT_ADAPTER = 'exhibition.adapter.CustomAccountAdapter'
+SOCIALACCOUNT_ADAPTER = 'exhibition.adapter.CustomSocialAccountAdapter'
 ACCOUNT_FORMS = {
+	'login': 'exhibition.forms.AccountLoginForm',
 	'signup': 'exhibition.forms.AccountSignupForm',
 }
 SOCIALACCOUNT_FORMS = {

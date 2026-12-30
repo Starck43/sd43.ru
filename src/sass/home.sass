@@ -738,6 +738,49 @@
 	+mixins.media-max(sm)
 		padding: 1.25rem
 
+	.form-check
+		display: grid
+		grid-template-columns: auto 1fr
+		column-gap: 0.75rem
+		row-gap: 0.25rem
+		align-items: start
+		padding-left: 0
+		margin: 0.5rem 0
+
+		.form-check-input[type="checkbox"]
+			appearance: none
+			-webkit-appearance: none
+			float: none
+			width: 2.35rem
+			min-width: 2.35rem
+			height: 1.3rem
+			padding: 0
+			margin: 0.12rem 0 0
+			border: 1px solid #bcb4d1
+			border-radius: 2em
+			background-color: #f3f0fa
+			background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2.8' fill='%23787091'/%3e%3c/svg%3e")
+			background-repeat: no-repeat
+			background-position: left 2px center
+			background-size: 1.05rem 1.05rem
+			cursor: pointer
+			transition: background-position 180ms ease, background-color 180ms ease, border-color 180ms ease
+
+			&:hover
+				border-color: $main-color
+
+			&:checked
+				background-color: $main-color
+				border-color: $main-color
+				background-position: right 2px center
+				background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2.8' fill='%23ffffff'/%3e%3c/svg%3e")
+
+		.form-check-label
+			margin: 0
+			text-transform: none
+			line-height: 1.48
+			cursor: pointer
+
 // Success (сообщение отправлено) page
 .success-section
 	padding: 3rem 0 5rem

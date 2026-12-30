@@ -1,54 +1,50 @@
-{% extends "account/base.html" %}
+{% extends "account/auth_base.html" %}
 {% load crispy_forms_tags %}
 {% load i18n %}
 {% load account socialaccount %}
 
-{% block page_title %}{% trans "Sign In" %}{% endblock %}
+{% block auth_title %}Вход{% endblock %}
+{% block auth_heading %}вход в личный кабинет{% endblock %}
 
-{% block svg_icons %}
-    {{ block.super }}
-    <symbol id="logo-yandex" viewBox="0 0 44 44">
-        <circle cx="22" cy="22" r="22" fill="#FC3F1D"/>
-        <path d="M24.75 33h3.75V11h-5.4c-5.44 0-8.28 2.8-8.28 6.94 0 3.4 1.63 5.26 4.55 7.26L14.3 33h4.1l5.55-8.52-1.85-1.26c-2.25-1.54-3.36-2.74-3.36-5.46 0-2.34 1.63-3.92 4.74-3.92h1.27V33z" fill="#FFFFFF"/>
-    </symbol>
-{% endblock svg_icons %}
+{% block auth_header %}
+    <div class="auth-header">
+        <h2>Добро пожаловать</h2>
+        <p class="auth-subtitle">Введите логин или e-mail и пароль для входа в личный кабинет.</p>
+    </div>
+{% endblock %}
 
-{% block content %}
-
-    <p>Введите логин и пароль для доступа к личному кабинету:</p>
-
-    <form class="account-form login" method="post" action="{% url 'account_login' %}">
+{% block auth_body %}
+    <form class="auth-form login" method="post" action="{% url 'account_login' %}">
         {% csrf_token %}
-
         {{ form|crispy }}
 
         {% if redirect_field_value %}
             <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}"/>
         {% endif %}
 
-        <div class="login-link-block d-flex">
-            <button class="btn btn-primary" type="submit">{% trans "Sign In" %}</button>
-            <a class="btn btn-outline" href="{{ signup_url }}">{% trans "Sign Up" %}</a>
+        <div class="auth-actions auth-actions--stack">
+            <button class="btn btn-primary" type="submit">Войти</button>
         </div>
     </form>
 
     {% get_providers as socialaccount_providers %}
-
     {% if socialaccount_providers %}
-        <p class="login-or">Или войдите с помощью Яндекс ID:</p>
+        <div class="auth-divider">или</div>
 
-        <ol class="socialaccount_providers d-flex">
+        <ol class="socialaccount_providers">
             {% include "socialaccount/snippets/provider_list.html" with process="login" %}
         </ol>
 
         {% include "socialaccount/snippets/login_extra.html" %}
     {% endif %}
+{% endblock %}
 
-    <p class="login-privacy-note text-muted mt-3">
-        <small>
-            Вход и регистрация на сайте осуществляются в соответствии с
+{% block auth_footer %}
+    <div class="auth-footer">
+        <p>Нет аккаунта? <a href="{{ signup_url }}">Зарегистрироваться</a></p>
+        <p class="auth-privacy-note">
+            Вход и регистрация осуществляются в соответствии с
             <a href="{% url 'exhibition:privacy-url' %}" target="_blank" rel="noopener">Политикой обработки персональных данных</a>.
-        </small>
-    </p>
-
-{% endblock content %}
+        </p>
+    </div>
+{% endblock %}

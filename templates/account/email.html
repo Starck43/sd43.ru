@@ -1,132 +1,93 @@
-{% extends "base.html" %}
+{% extends "account/auth_base.html" %}
 {% load crispy_forms_tags %}
 {% load i18n %}
 
-{% block page_title %}{% trans "Управление Email адресами" %}{% endblock %}
+{% block auth_title %}Управление e-mail{% endblock %}
+{% block auth_heading %}управление e-mail{% endblock %}
+{% block auth_card_modifier %} auth-card--wide{% endblock %}
 
-{% block content %}
-    <div class="email-management">
-        <h2 class="mb-4">📧 Управление email адресами</h2>
-
-        {% if user.emailaddress_set.all %}
-            <div class="current-emails mb-5">
-                <h4 class="mb-3">Текущие email адреса:</h4>
-
-                <form action="{% url 'account_email' %}" class="email_list" method="post">
-                    {% csrf_token %}
-
-                    <div class="email-list">
-                        {% for emailaddress in user.emailaddress_set.all %}
-                            <div class="email-item card mb-3">
-                                <div class="card-body">
-                                    <div class="form-check">
-                                        <input class="form-check-input"
-                                               id="email_radio_{{ forloop.counter }}"
-                                               type="radio"
-                                               name="email"
-                                               {% if emailaddress.primary or user.emailaddress_set.count == 1 %}checked="checked"{% endif %}
-                                               value="{{ emailaddress.email }}"/>
-                                        <label class="form-check-label" for="email_radio_{{ forloop.counter }}">
-                                            <strong>{{ emailaddress.email }}</strong>
-
-                                            {% if emailaddress.verified %}
-                                                <span class="badge bg-success ms-2">Подтвержден</span>
-                                            {% else %}
-                                                <span class="badge bg-warning ms-2">Не подтвержден</span>
-                                            {% endif %}
-
-                                            {% if emailaddress.primary %}
-                                                <span class="badge bg-primary ms-2">Основной</span>
-                                            {% endif %}
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>
-                        {% endfor %}
-                    </div>
-
-                    <div class="email-actions mt-4">
-                        <button class="btn btn-outline-primary me-2" type="submit" name="action_primary">
-                            Сделать основным
-                        </button>
-                        <button class="btn btn-outline-warning me-2" type="submit" name="action_send">
-                            Отправить подтверждение
-                        </button>
-                        <button class="btn btn-outline-danger" type="submit" name="action_remove">
-                            Удалить
-                        </button>
-                    </div>
-                </form>
-            </div>
-        {% else %}
-            <div class="alert alert-warning fade mb-5">
-                <h5 class="alert-heading">⚠️ Внимание</h5>
-                <p class="mb-0">
-                    У вас не добавлено ни одного email адреса.
-                    Добавьте email для получения уведомлений, сброса пароля и других важных действий.
-                </p>
-            </div>
-        {% endif %}
-
-        <div class="add-email mt-5">
-            <h4 class="mb-3">Добавить новый email</h4>
-
-            <form method="post" action="{% url 'account_email' %}" class="add_email">
-                {% csrf_token %}
-                {{ form|crispy }}
-                <button class="btn btn-primary" name="action_add" type="submit">
-                    Добавить email
-                </button>
-            </form>
-        </div>
+{% block auth_header %}
+    <div class="auth-header">
+        <h2>Адреса электронной почты</h2>
+        <p class="auth-subtitle">Управляйте адресами для входа, уведомлений и восстановления доступа.</p>
     </div>
-
-    <style>
-		.email-management {
-			max-width: 600px;
-			margin: 0 auto;
-		}
-
-		.email-item {
-			border-left: 4px solid #dee2e6;
-		}
-
-		.email-item .form-check-input:checked + label {
-			font-weight: bold;
-		}
-
-		.email-actions {
-			display: flex;
-			flex-wrap: wrap;
-			gap: 10px;
-		}
-    </style>
 {% endblock %}
 
-{% block extra_body %}
+{% block auth_body %}
+    {% if user.emailaddress_set.all %}
+        <form action="{% url 'account_email' %}" class="auth-form email_list" method="post">
+            {% csrf_token %}
+
+            <div class="email-list">
+                {% for emailaddress in user.emailaddress_set.all %}
+                    <label class="email-card-item" for="email_radio_{{ forloop.counter }}">
+                        <input id="email_radio_{{ forloop.counter }}"
+                               type="radio"
+                               name="email"
+                               {% if emailaddress.primary or user.emailaddress_set.count == 1 %}checked{% endif %}
+                               value="{{ emailaddress.email }}"/>
+                        <span class="email-address-text">{{ emailaddress.email }}</span>
+                        <span class="email-badges">
+                            {% if emailaddress.verified %}
+                                <span class="email-badge email-badge--verified">Подтверждён</span>
+                            {% else %}
+                                <span class="email-badge email-badge--unverified">Не подтверждён</span>
+                            {% endif %}
+                            {% if emailaddress.primary %}
+                                <span class="email-badge email-badge--primary">Основной</span>
+                            {% endif %}
+                        </span>
+                    </label>
+                {% endfor %}
+            </div>
+
+            <div class="auth-actions">
+                <button class="btn btn-outline" type="submit" name="action_primary">Сделать основным</button>
+                <button class="btn btn-outline js-resend-email" type="submit" name="action_send">Отправить подтверждение</button>
+                <button class="btn btn-danger-outline" type="submit" name="action_remove">Удалить</button>
+            </div>
+        </form>
+    {% else %}
+        <div class="account-notice account-notice--warning">
+            У вас не добавлено ни одного e-mail адреса. Добавьте адрес для получения уведомлений и восстановления пароля.
+        </div>
+    {% endif %}
+
+    <hr class="auth-section-divider">
+
+    <h3 class="auth-section-title">Добавить новый e-mail</h3>
+    <form method="post" action="{% url 'account_email' %}" class="auth-form add_email">
+        {% csrf_token %}
+        {{ form|crispy }}
+
+        <div class="auth-actions">
+            <button class="btn btn-primary" name="action_add" type="submit">Добавить e-mail</button>
+        </div>
+    </form>
+{% endblock %}
+
+{% block auth_footer %}
+    <div class="auth-footer">
+        <p><a href="{% url 'exhibition:account-url' %}">&larr; Вернуться в личный кабинет</a></p>
+    </div>
+{% endblock %}
+
+{% block script %}
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            // Подтверждение удаления email
-            var removeButtons = document.querySelectorAll('button[name="action_remove"]');
-            removeButtons.forEach(function (button) {
+            document.querySelectorAll('button[name="action_remove"]').forEach(function (button) {
                 button.addEventListener('click', function (e) {
-                    if (!confirm('Вы действительно хотите удалить выбранный email адрес?')) {
+                    if (!confirm('Вы действительно хотите удалить выбранный e-mail адрес?')) {
                         e.preventDefault();
                     }
                 });
             });
 
-            // Показываем кнопку "Отправить подтверждение" только для неподтвержденных email
-            var unverifiedExists = document.querySelectorAll('.badge.bg-warning').length > 0;
-            var sendButton = document.querySelector('button[name="action_send"]');
-
-            if (sendButton) {
-                if (!unverifiedExists) {
-                    sendButton.style.display = 'none';
-                } else {
-                    sendButton.style.display = 'inline-block';
-                }
+            var unverifiedExists = document.querySelectorAll('.email-badge--unverified').length > 0;
+            var sendButton = document.querySelector('.js-resend-email');
+            if (sendButton && !unverifiedExists) {
+                sendButton.hidden = true;
             }
         });
     </script>
-{% endblock %}
+{% endblock script %}
