@@ -724,7 +724,7 @@ class PrivacyConsentMixin(forms.Form):
 	"""
 
 	privacy_consent = forms.BooleanField(
-		label='Я принимаю условия Политики конфиденциальности и даю согласие на обработку персональных данных',
+		label='Даю согласие на обработку персональных данных согласно Политике обработки персональных данных',
 		required=True,
 		error_messages={
 			'required': 'Для отправки формы необходимо согласие на обработку персональных данных.'
@@ -734,8 +734,8 @@ class PrivacyConsentMixin(forms.Form):
 	def __init__(self, *args, **kwargs):
 		super().__init__(*args, **kwargs)
 		self.fields['privacy_consent'].label = format_html(
-			'Я принимаю <a href="{}" target="_blank" rel="noopener">условия '
-			'Политики конфиденциальности</a> и даю согласие на обработку персональных данных',
+			'Даю согласие на обработку персональных данных согласно '
+			'<a href="{}" target="_blank" rel="noopener">Политике обработки персональных данных</a>',
 			f'{settings.DOMAIN_URL}/privacy/',
 		)
 
